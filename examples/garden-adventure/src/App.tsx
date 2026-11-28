@@ -14,11 +14,12 @@ import {
   type GameplayCell,
   type GameplayPlayerIntent,
 } from 'waypoint-rpg-gameplay';
-import { getDialogueView, getFact, getQuestStatus } from 'waypoint-rpg-narrative';
+import { getDialogueView, getFact } from 'waypoint-rpg-narrative';
 import type { SemanticAction, TimelineEvent } from 'waypoint-rpg-three';
 import { faUi } from './content/fa/ui.js';
 import {
   createGardenRuntime,
+  getGardenChapterProgress,
   getGardenProgress,
   type GardenRuntime,
   type GardenState,
@@ -56,8 +57,11 @@ export function App() {
   const [sceneGeneration, setSceneGeneration] = useState(0);
   const [sceneReadiness, setSceneReadiness] = useState<GardenSceneReadiness | null>(null);
   const [manualRecapOpen, setManualRecapOpen] = useState(false);
-  const [dismissedEndingId, setDismissedEndingId] = useState<string | null>(null);
+  const [dismissedEndingIds, setDismissedEndingIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [cinematicRequest, setCinematicRequest] = useState<GardenCinematicRequest | null>(null);
+  const [cinematicSkipRequestId, setCinematicSkipRequestId] = useState<string | null>(null);
   const cinematicRequestRef = useRef<GardenCinematicRequest | null>(null);
   const [cinematicActions, setCinematicActions] = useState<
     Readonly<Record<string, SemanticAction>>
@@ -84,24 +88,51 @@ export function App() {
   );
   const [saveFeedback, setSaveFeedback] = useState('');
   const [offlineStatus, setOfflineStatus] = useState<'checking' | 'ready' | 'failed'>('checking');
-  const dialogue = getDialogueView(runtime.compiledNarrative, state.narrative, 'fa');
-  const endingId = state.narrative.endingId;
-  const recapVisible = manualRecapOpen || Boolean(endingId && endingId !== dismissedEndingId);
-  const storyPath = getFact(state.narrative, 'story-path');
-  const questId =
-    storyPath === 'gardener' ? 'gardener-quest' : storyPath === 'lantern' ? 'lantern-quest' : null;
-  const questStatus = questId
-    ? getQuestStatus(runtime.compiledNarrative, state.narrative, questId)
+  const shrineChapter = state.mapId === 'forgotten-shrine';
+  const activeNarrative = shrineChapter ? state.shrineNarrative : state.narrative;
+  const activeCompiledNarrative = shrineChapter
+    ? runtime.compiledShrineNarrative
+    : runtime.compiledNarrative;
+  const dialogue = activeNarrative
+    ? getDialogueView(activeCompiledNarrative, activeNarrative, 'fa')
     : null;
+  const endingId = activeNarrative?.endingId ?? null;
+  const recapVisible = manualRecapOpen || Boolean(endingId && !dismissedEndingIds.has(endingId));
+  const chapterProgress = getGardenChapterProgress(state);
+  const storyPath = getFact(state.narrative, 'story-path');
+  const questId = chapterProgress.quest.id;
+  const questStatus = chapterProgress.quest.status;
+  const questLabel =
+    questId === 'gardener-quest'
+      ? faUi.gardenerQuest
+      : questId === 'lantern-quest'
+        ? faUi.lanternQuest
+        : questId === 'forgotten-spring-quest'
+          ? faUi.forgottenSpringQuest
+          : null;
   const seedFound = getFact(state.narrative, 'seed-found') === true;
-  const questObjective =
-    storyPath === 'gardener'
-      ? seedFound
-        ? faUi.gardenerPlantObjective
-        : faUi.gardenerSeedObjective
-      : storyPath === 'lantern'
-        ? faUi.guardianQuestObjective
-        : faUi.talkToChoosePath;
+  const shrineClues = state.shrineNarrative
+    ? ['water', 'light', 'growth'].filter(
+        (clue) => getFact(state.shrineNarrative!, `${clue}-clue-found`) === true,
+      ).length
+    : 0;
+  const questObjective = shrineChapter
+    ? endingId === 'ending-spring-restored'
+      ? faUi.shrineReturnObjective
+      : shrineClues === 3
+        ? faUi.shrinePuzzleObjective
+        : faUi.shrineClueObjective
+    : chapterProgress.unlockedChapterIds.includes('chapter-forgotten-shrine')
+      ? state.mapId === 'garden'
+        ? faUi.shrineGateObjective
+        : faUi.returnToGardenObjective
+      : storyPath === 'gardener'
+        ? seedFound
+          ? faUi.gardenerPlantObjective
+          : faUi.gardenerSeedObjective
+        : storyPath === 'lantern'
+          ? faUi.guardianQuestObjective
+          : faUi.talkToChoosePath;
   const progress = getGardenProgress(runtime, state);
   const inventorySlots = getInventorySlotCount(runtime.compiledGameplay, state.gameplay);
   const activeEncounter =
@@ -178,6 +209,7 @@ export function App() {
           mapId: state.mapId,
           anchorId: state.anchorId,
           narrative: state.narrative,
+          shrineNarrative: state.shrineNarrative,
           gameplay: state.gameplay,
         },
         runtime.compiledNarrative,
@@ -216,17 +248,29 @@ export function App() {
     setManualRecapOpen(false);
     cinematicRequestRef.current = null;
     setCinematicRequest(null);
+    setCinematicSkipRequestId(null);
     setCinematicActions({});
     setCinematicDialogueId(null);
-    if (endingId) setDismissedEndingId(endingId);
+    if (endingId) setDismissedEndingIds((previous) => new Set(previous).add(endingId));
   }, [endingId]);
 
   const requestEndingCinematic = useCallback(
     (before: GardenState) => {
-      const committedEnding = runtime.getState().narrative.endingId;
-      if (before.narrative.endingId || !committedEnding) return;
-      if (committedEnding !== 'ending-garden' && committedEnding !== 'ending-lantern') return;
       const next = runtime.getState();
+      const chapterOneEnding =
+        !before.narrative.endingId && next.narrative.endingId ? next.narrative.endingId : null;
+      const shrineEnding =
+        !before.shrineNarrative?.endingId && next.shrineNarrative?.endingId
+          ? next.shrineNarrative.endingId
+          : null;
+      const committedEnding = chapterOneEnding ?? shrineEnding;
+      if (
+        committedEnding !== 'ending-garden' &&
+        committedEnding !== 'ending-lantern' &&
+        committedEnding !== 'ending-spring-restored'
+      )
+        return;
+      setCinematicSkipRequestId(null);
       setCinematicActions({});
       setCinematicDialogueId(null);
       const request = {
@@ -250,6 +294,7 @@ export function App() {
     if (cinematicRequestRef.current?.requestId !== requestId) return;
     cinematicRequestRef.current = null;
     setCinematicRequest(null);
+    setCinematicSkipRequestId(null);
     setCinematicActions({});
   }, []);
 
@@ -278,9 +323,10 @@ export function App() {
       setStorageMode(mode);
       setSaveFeedback(mode === 'session-only' ? faUi.sessionOnly : '');
       setManualRecapOpen(false);
-      setDismissedEndingId(null);
+      setDismissedEndingIds(new Set());
       cinematicRequestRef.current = null;
       setCinematicRequest(null);
+      setCinematicSkipRequestId(null);
       setCinematicActions({});
       setCinematicDialogueId(null);
       lastSavedFingerprint.current = null;
@@ -336,6 +382,7 @@ export function App() {
           mapId: current.mapId,
           anchorId: current.anchorId,
           narrative: current.narrative,
+          shrineNarrative: current.shrineNarrative,
           gameplay: current.gameplay,
         },
         runtime.compiledNarrative,
@@ -391,12 +438,30 @@ export function App() {
     [requestEndingCinematic, runtime],
   );
 
+  const onShrinePuzzleChoice = useCallback(
+    (symbol: string) => {
+      const before = runtime.getState();
+      runtime.dispatch({
+        type: 'SHRINE_PUZZLE_CHOICE',
+        symbol,
+        attemptId: before.puzzleAttemptId,
+      });
+      requestEndingCinematic(before);
+    },
+    [requestEndingCinematic, runtime],
+  );
+
   const mapLabel = faUi[state.mapId];
   const statusText = state.walk
     ? faUi.arriving
-    : state.lastInteractionTarget
-      ? `${faUi.reached}: ${faUi.targets[state.lastInteractionTarget]}`
-      : faUi.choosePlace;
+    : state.interactionNotice === 'shrine-locked' && state.lastInteractionTarget === 'shrine-gate'
+      ? faUi.shrineLockedHint
+      : state.interactionNotice === 'read-shrine-clues' &&
+          state.lastInteractionTarget === 'spring-mechanism'
+        ? faUi.shrineReadCluesHint
+        : state.lastInteractionTarget
+          ? `${faUi.reached}: ${faUi.targets[state.lastInteractionTarget]}`
+          : faUi.choosePlace;
 
   return (
     <main className="garden-shell">
@@ -546,6 +611,7 @@ export function App() {
                     onTargetPress={onTargetPress}
                     onSceneReady={onSceneReady}
                     cinematicRequest={cinematicRequest}
+                    cinematicSkipRequestId={cinematicSkipRequestId}
                     cinematicActions={cinematicActions}
                     onCinematicEvent={onCinematicEvent}
                     onCinematicComplete={onCinematicComplete}
@@ -569,8 +635,8 @@ export function App() {
                 {statusText}
               </p>
               <p className="quest-status" data-testid="quest-status" aria-live="polite">
-                {questId && questStatus
-                  ? `${questId === 'gardener-quest' ? faUi.gardenerQuest : faUi.lanternQuest} · ${faUi.questStatus[questStatus]} · ${questObjective}`
+                {questLabel && questStatus
+                  ? `${questLabel} · ${faUi.questStatus[questStatus]} · ${questObjective}`
                   : questObjective}
               </p>
             </div>
@@ -701,6 +767,48 @@ export function App() {
               </section>
             </GardenModal>
           ) : null}
+          {shrineChapter &&
+          state.lastInteractionTarget === 'spring-mechanism' &&
+          shrineClues === 3 &&
+          !endingId &&
+          !dialogue ? (
+            <GardenModal
+              testId="shrine-puzzle-layer"
+              labelledBy="shrine-puzzle-heading"
+              onDismiss={() => runtime.dispatch({ type: 'SHRINE_PUZZLE_EXIT' })}
+            >
+              <section className="dialogue-panel" data-testid="shrine-puzzle-panel">
+                <p className="dialogue-speaker">{faUi.targets['spring-mechanism']}</p>
+                <h2 id="shrine-puzzle-heading">{faUi.shrinePuzzleHint}</h2>
+                <div className="dialogue-choices" aria-label={faUi.shrinePuzzleHint}>
+                  {(['water', 'light', 'growth'] as const).map((symbol) => (
+                    <button
+                      key={symbol}
+                      className="dialogue-choice"
+                      data-testid={`shrine-puzzle-${symbol}`}
+                      type="button"
+                      onClick={() => onShrinePuzzleChoice(symbol)}
+                    >
+                      {faUi.shrineSymbolNames[symbol]}
+                    </button>
+                  ))}
+                </div>
+                {state.puzzleFeedback === 'retry' ? (
+                  <p role="status" data-testid="shrine-puzzle-retry">
+                    {faUi.shrineRetry}
+                  </p>
+                ) : null}
+                <button
+                  className="quiet-button dialogue-exit"
+                  data-testid="shrine-puzzle-exit"
+                  type="button"
+                  onClick={() => runtime.dispatch({ type: 'SHRINE_PUZZLE_EXIT' })}
+                >
+                  {faUi.closeDialogue}
+                </button>
+              </section>
+            </GardenModal>
+          ) : null}
           {endingId && recapVisible ? (
             <GardenModal
               testId="ending-layer"
@@ -710,7 +818,11 @@ export function App() {
               <section className="dialogue-panel ending-panel" data-testid="ending-panel">
                 <p className="dialogue-speaker">{faUi.recapHeading}</p>
                 <h2 id="garden-ending-heading">
-                  {endingId === 'ending-garden' ? faUi.gardenerEnding : faUi.lanternEnding}
+                  {endingId === 'ending-garden'
+                    ? faUi.gardenerEnding
+                    : endingId === 'ending-lantern'
+                      ? faUi.lanternEnding
+                      : faUi.shrineEnding}
                 </h2>
                 {cinematicDialogueId ? (
                   <p
@@ -720,10 +832,22 @@ export function App() {
                     role="status"
                     aria-live="polite"
                   >
-                    {faUi.endingNarration[cinematicDialogueId as keyof typeof faUi.endingNarration]}
+                    {faUi.endingNarration[
+                      cinematicDialogueId as keyof typeof faUi.endingNarration
+                    ] ?? faUi.shrineEnding}
                   </p>
                 ) : null}
                 <p>{questObjective}</p>
+                {cinematicRequest ? (
+                  <button
+                    className="quiet-button"
+                    data-testid="garden-skip-cinematic"
+                    type="button"
+                    onClick={() => setCinematicSkipRequestId(cinematicRequest.requestId)}
+                  >
+                    {faUi.skipCinematic}
+                  </button>
+                ) : null}
                 <button
                   className="primary-button"
                   data-testid="ending-close"

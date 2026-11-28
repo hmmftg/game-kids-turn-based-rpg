@@ -60,6 +60,12 @@ function gardenerSaveRuntime() {
   return runtime;
 }
 
+function gardenerEndingRuntime() {
+  const runtime = gardenerSaveRuntime();
+  interact(runtime, 'planting-bed');
+  return runtime;
+}
+
 function guardianCombatRuntime() {
   const runtime = createGardenRuntime({ createPlaythroughId: () => 'saved-trial' });
   runtime.dispatch({ type: 'NEW_GAME' });
@@ -86,6 +92,7 @@ function snapshot(runtime: GardenRuntime): GardenSaveSnapshot {
     mapId: state.mapId,
     anchorId: state.anchorId,
     narrative: state.narrative,
+    shrineNarrative: state.shrineNarrative,
     gameplay: state.gameplay,
   };
 }
@@ -106,8 +113,16 @@ describe('Garden coordinated package save adapter', () => {
       expect(decoded.snapshot.gameplay.inventory['special-seed']).toBe(1);
       expect(decoded.snapshot.gameplay.playthroughId).toBe('saved-garden');
     }
-    const envelope = JSON.parse(raw) as { schemaVersion: number; gameplay: string };
-    expect(envelope.schemaVersion).toBe(2);
+    const envelope = JSON.parse(raw) as {
+      schemaVersion: number;
+      gameplay: string;
+      chapterNarratives: Record<string, unknown>;
+    };
+    expect(envelope.schemaVersion).toBe(3);
+    expect(envelope.chapterNarratives).toEqual({
+      'chapter-garden-awakening': value.narrative,
+      'chapter-forgotten-shrine': null,
+    });
     expect(JSON.parse(envelope.gameplay)).toMatchObject({ playthroughId: 'saved-garden' });
     runtime.dispose();
   });
@@ -174,6 +189,29 @@ describe('Garden coordinated package save adapter', () => {
     restored.dispose();
   });
 
+  it('migrates the actual version-two envelope without writing or changing gameplay state', () => {
+    const runtime = guardianCombatRuntime();
+    const value = snapshot(runtime);
+    const v2 = JSON.stringify({
+      schemaVersion: 2,
+      gameId: 'garden-adventure',
+      contentVersion: '2.0.0',
+      playthroughId: value.narrative.playthroughId,
+      mapId: value.mapId,
+      anchorId: value.anchorId,
+      narrative: value.narrative,
+      gameplay: JSON.stringify(value.gameplay),
+    });
+    const migrated = decodeGardenSave(v2, runtime.compiledNarrative, runtime.compiledGameplay);
+    expect(migrated).toMatchObject({ status: 'ready', migratedFrom: 2 });
+    if (migrated.status === 'ready') {
+      expect(migrated.snapshot.narrative).toEqual(value.narrative);
+      expect(migrated.snapshot.shrineNarrative).toBeNull();
+      expect(migrated.snapshot.gameplay).toEqual(value.gameplay);
+    }
+    runtime.dispose();
+  });
+
   it('migrates version-one story saves into a gameplay snapshot without dropping story progress', () => {
     const runtime = gardenerSaveRuntime();
     const current = snapshot(runtime);
@@ -193,6 +231,53 @@ describe('Garden coordinated package save adapter', () => {
       expect(migrated.snapshot.gameplay.appliedRewardIds).toContain('legacy-special-seed');
     }
     runtime.dispose();
+  });
+
+  it('continues completed version-one and version-two saves into Chapter 2 with their rewards intact', () => {
+    const source = gardenerEndingRuntime();
+    const completed = snapshot(source);
+    expect(completed.narrative.endingId).toBe('ending-garden');
+    const v1 = JSON.stringify({
+      schemaVersion: 1,
+      gameId: 'garden-adventure',
+      contentVersion: '1.0.0',
+      mapId: completed.mapId,
+      anchorId: completed.anchorId,
+      narrative: completed.narrative,
+    });
+    const v2 = JSON.stringify({
+      schemaVersion: 2,
+      gameId: 'garden-adventure',
+      contentVersion: '2.0.0',
+      playthroughId: completed.narrative.playthroughId,
+      mapId: completed.mapId,
+      anchorId: completed.anchorId,
+      narrative: completed.narrative,
+      gameplay: JSON.stringify(completed.gameplay),
+    });
+
+    for (const [raw, migratedFrom] of [
+      [v1, 1],
+      [v2, 2],
+    ] as const) {
+      const migrated = decodeGardenSave(raw, source.compiledNarrative, source.compiledGameplay);
+      expect(migrated).toMatchObject({ status: 'ready', migratedFrom });
+      if (migrated.status !== 'ready') continue;
+      expect(migrated.snapshot.narrative.endingId).toBe('ending-garden');
+      expect(migrated.snapshot.gameplay.inventory['garden-reward']).toBe(1);
+      expect(migrated.snapshot.gameplay.inventory['lantern-charm']).toBe(1);
+      expect(migrated.snapshot.gameplay.characterProgress['garden-hero']?.experience).toBe(24);
+
+      const resumed = createGardenRuntime({ createPlaythroughId: () => `legacy-${migratedFrom}` });
+      resumed.dispatch({ type: 'RESTORE_GAME', ...migrated.snapshot });
+      const atShrine = interact(resumed, 'shrine-gate');
+      expect(atShrine.mapId).toBe('forgotten-shrine');
+      expect(atShrine.narrative.endingId).toBe('ending-garden');
+      expect(atShrine.gameplay.inventory['garden-reward']).toBe(1);
+      expect(atShrine.gameplay.characterProgress['garden-hero']?.experience).toBe(24);
+      resumed.dispose();
+    }
+    source.dispose();
   });
 
   it('uses an isolated namespace and preserves invalid bytes until explicit recovery', () => {
@@ -219,7 +304,7 @@ describe('Garden coordinated package save adapter', () => {
     }
     expect(
       decodeGardenSave(
-        JSON.stringify({ schemaVersion: 3 }),
+        JSON.stringify({ schemaVersion: 99 }),
         runtime.compiledNarrative,
         runtime.compiledGameplay,
       ),
@@ -253,9 +338,15 @@ describe('Garden coordinated package save adapter', () => {
       ...base.narrative,
       compatibilityVersion: 'old-story-shape',
     };
+    const parsedEnvelope = JSON.parse(raw) as {
+      chapterNarratives: Record<string, unknown>;
+    };
     const incompatibleEnvelope = {
-      ...JSON.parse(raw),
-      narrative: incompatibleNarrative,
+      ...parsedEnvelope,
+      chapterNarratives: {
+        ...parsedEnvelope.chapterNarratives,
+        'chapter-garden-awakening': incompatibleNarrative,
+      },
     };
     expect(
       decodeGardenSave(
@@ -265,6 +356,48 @@ describe('Garden coordinated package save adapter', () => {
       ),
     ).toEqual({ status: 'incompatible' });
     runtime.dispose();
+  });
+
+  it('rejects locked shrine locations and completion rewards without a committed outcome', () => {
+    const locked = gardenerSaveRuntime();
+    const lockedSave = JSON.parse(
+      encodeGardenSave(snapshot(locked), locked.compiledNarrative, locked.compiledGameplay),
+    ) as Record<string, unknown>;
+    lockedSave.mapId = 'forgotten-shrine';
+    lockedSave.anchorId = 'shrine-entry';
+    expect(
+      decodeGardenSave(
+        JSON.stringify(lockedSave),
+        locked.compiledNarrative,
+        locked.compiledGameplay,
+      ),
+    ).toEqual({ status: 'corrupt' });
+    locked.dispose();
+
+    const activeShrine = gardenerEndingRuntime();
+    interact(activeShrine, 'shrine-gate');
+    const activeSave = JSON.parse(
+      encodeGardenSave(
+        snapshot(activeShrine),
+        activeShrine.compiledNarrative,
+        activeShrine.compiledGameplay,
+      ),
+    ) as { gameplay: string } & Record<string, unknown>;
+    const gameplay = JSON.parse(activeSave.gameplay) as {
+      appliedRewardIds: string[];
+      characterProgress: Record<string, { experience: number }>;
+    };
+    gameplay.appliedRewardIds.push('shrine-restoration');
+    gameplay.characterProgress['garden-hero']!.experience = 36;
+    activeSave.gameplay = JSON.stringify(gameplay);
+    expect(
+      decodeGardenSave(
+        JSON.stringify(activeSave),
+        activeShrine.compiledNarrative,
+        activeShrine.compiledGameplay,
+      ),
+    ).toEqual({ status: 'corrupt' });
+    activeShrine.dispose();
   });
 
   it('reports storage exceptions as unavailable', () => {

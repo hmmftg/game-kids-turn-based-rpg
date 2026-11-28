@@ -35,7 +35,10 @@ test('continues a saved ending on its map and restores its rendered tree', async
   await expect
     .poll(() =>
       page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.narrative.endingId,
+        (key) =>
+          JSON.parse(localStorage.getItem(key) ?? 'null')?.chapterNarratives?.[
+            'chapter-garden-awakening'
+          ]?.endingId,
         saveKey,
       ),
     )
@@ -46,19 +49,22 @@ test('continues a saved ending on its map and restores its rendered tree', async
     saveKey,
   );
   expect(saved).toMatchObject({
-    schemaVersion: 2,
+    schemaVersion: 3,
     gameId: 'garden-adventure',
     mapId: 'garden',
     anchorId: 'garden-bed',
-    narrative: {
-      quests: { 'gardener-quest': 'completed' },
-      facts: { 'tree-grown': true, 'garden-outcome': 'tree' },
-      endingId: 'ending-garden',
+    chapterNarratives: {
+      'chapter-garden-awakening': {
+        quests: { 'gardener-quest': 'completed' },
+        facts: { 'tree-grown': true, 'garden-outcome': 'tree' },
+        endingId: 'ending-garden',
+      },
+      'chapter-forgotten-shrine': null,
     },
   });
   expect(JSON.parse(saved.gameplay)).toMatchObject({
     inventory: { 'garden-reward': 1, 'lantern-charm': 1 },
-    playthroughId: saved.narrative.playthroughId,
+    playthroughId: saved.playthroughId,
   });
 
   await page.reload();
@@ -103,11 +109,11 @@ test('requires confirmation before title Start replaces a saved playthrough', as
   await expect
     .poll(() =>
       page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.narrative.playthroughId,
+        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.playthroughId,
         saveKey,
       ),
     )
-    .not.toBe(JSON.parse(originalBytes ?? 'null').narrative.playthroughId);
+    .not.toBe(JSON.parse(originalBytes ?? 'null').playthroughId);
 });
 
 test('autosaves only changed snapshots after the matching scene has rendered the committed anchor', async ({
@@ -220,16 +226,19 @@ test('keeps invalid save bytes during temporary recovery and resets to a new pla
         saveKey,
       ),
     )
-    .toBe(2);
+    .toBe(3);
   const resetSave = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key) ?? 'null'),
     saveKey,
   );
   expect(resetSave).toMatchObject({
-    schemaVersion: 2,
+    schemaVersion: 3,
     gameId: 'garden-adventure',
     mapId: 'village',
-    narrative: { revision: 0, endingId: null, facts: {}, quests: {} },
+    chapterNarratives: {
+      'chapter-garden-awakening': { revision: 0, endingId: null, facts: {}, quests: {} },
+      'chapter-forgotten-shrine': null,
+    },
   });
 });
 
@@ -240,13 +249,13 @@ test('confirmed reset creates an independent playthrough with no old quest facts
   await expect
     .poll(() =>
       page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.narrative.playthroughId,
+        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.playthroughId,
         saveKey,
       ),
     )
     .toBeTruthy();
   const previousId = await page.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.narrative.playthroughId as string,
+    (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.playthroughId as string,
     saveKey,
   );
   await interact(page, 'gardener');
@@ -260,7 +269,7 @@ test('confirmed reset creates an independent playthrough with no old quest facts
   await expect
     .poll(() =>
       page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.narrative.playthroughId,
+        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.playthroughId,
         saveKey,
       ),
     )
@@ -268,7 +277,7 @@ test('confirmed reset creates an independent playthrough with no old quest facts
   await expect
     .poll(() =>
       page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.narrative.playthroughId,
+        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.playthroughId,
         saveKey,
       ),
     )
@@ -277,8 +286,13 @@ test('confirmed reset creates an independent playthrough with no old quest facts
     (key) => JSON.parse(localStorage.getItem(key) ?? 'null'),
     saveKey,
   );
-  expect(resetSave.narrative.playthroughId).not.toBe(previousId);
-  expect(resetSave.narrative).toMatchObject({ revision: 0, endingId: null, facts: {}, quests: {} });
+  expect(resetSave.playthroughId).not.toBe(previousId);
+  expect(resetSave.chapterNarratives['chapter-garden-awakening']).toMatchObject({
+    revision: 0,
+    endingId: null,
+    facts: {},
+    quests: {},
+  });
 });
 
 test('recovers an unsupported save without overwriting it until reset is confirmed', async ({

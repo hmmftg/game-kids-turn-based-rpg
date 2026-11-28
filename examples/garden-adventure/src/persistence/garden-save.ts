@@ -10,10 +10,12 @@ import {
 import {
   decodeNarrativeState,
   getFact,
+  compileNarrative,
   type CompiledNarrative,
   type NarrativeState,
 } from 'waypoint-rpg-narrative';
 import { gardenGraphs, type GardenMapId } from '../world/world.js';
+import { gardenShrineNarrativeDefinition } from '../content/shrine-story.js';
 
 export const GARDEN_SAVE_KEY = 'waypoint-rpg:garden-adventure:save';
 
@@ -27,6 +29,7 @@ export interface GardenSaveSnapshot {
   readonly mapId: GardenMapId;
   readonly anchorId: AnchorId;
   readonly narrative: NarrativeState;
+  readonly shrineNarrative: NarrativeState | null;
   readonly gameplay: GameplayState;
 }
 
@@ -35,7 +38,7 @@ export type GardenSaveInspection =
   | {
       readonly status: 'ready';
       readonly snapshot: GardenSaveSnapshot;
-      readonly migratedFrom?: 1;
+      readonly migratedFrom?: 1 | 2;
     }
   | { readonly status: 'corrupt' | 'incompatible' | 'unsupported' | 'unavailable' };
 
@@ -48,15 +51,17 @@ interface GardenSaveEnvelopeV1 {
   readonly narrative: unknown;
 }
 
-interface GardenSaveEnvelopeV2 {
-  readonly schemaVersion: 2;
+interface GardenSaveEnvelopeV3 {
+  readonly schemaVersion: 3;
   readonly gameId: 'garden-adventure';
   readonly contentVersion: string;
   readonly playthroughId: string;
   readonly mapId: GardenMapId;
   readonly anchorId: string;
-  readonly narrative: NarrativeState;
-  /** Canonical package encoding; the app never serializes package internals. */
+  readonly chapterNarratives: {
+    readonly 'chapter-garden-awakening': NarrativeState;
+    readonly 'chapter-forgotten-shrine': NarrativeState | null;
+  };
   readonly gameplay: string;
 }
 
@@ -78,6 +83,17 @@ const v2Keys = [
   'playthroughId',
   'schemaVersion',
 ].sort();
+const v3Keys = [
+  'anchorId',
+  'chapterNarratives',
+  'contentVersion',
+  'gameId',
+  'gameplay',
+  'mapId',
+  'playthroughId',
+  'schemaVersion',
+].sort();
+const compiledShrineNarrative = compileNarrative(gardenShrineNarrativeDefinition);
 
 export function encodeGardenSave(
   snapshot: GardenSaveSnapshot,
@@ -94,15 +110,38 @@ export function encodeGardenSave(
     throw new TypeError('Garden save packages must share one playthrough identity.');
   if (!isConsistent(snapshot.mapId, narrative.state, gameplay.state))
     throw new TypeError('Garden save has inconsistent story and gameplay consequences.');
+  const shrineNarrative = snapshot.shrineNarrative
+    ? decodeNarrativeState(compiledShrineNarrative, snapshot.shrineNarrative)
+    : null;
+  if (shrineNarrative && !shrineNarrative.ok) throw new TypeError(shrineNarrative.message);
+  if (
+    shrineNarrative?.ok &&
+    (shrineNarrative.state.playthroughId !== gameplay.state.playthroughId ||
+      !isChapterOneComplete(narrative.state) ||
+      !isShrineConsistent(shrineNarrative.state, gameplay.state))
+  )
+    throw new TypeError('Garden save has inconsistent shrine progression.');
+  if (
+    !isShrineLocationConsistent(
+      snapshot.mapId,
+      narrative.state,
+      shrineNarrative?.ok ? shrineNarrative.state : null,
+      gameplay.state,
+    )
+  )
+    throw new TypeError('Garden save has an unavailable or inconsistent chapter unlock.');
 
-  const envelope: GardenSaveEnvelopeV2 = {
-    schemaVersion: 2,
+  const envelope: GardenSaveEnvelopeV3 = {
+    schemaVersion: 3,
     gameId: 'garden-adventure',
-    contentVersion: '2.0.0',
+    contentVersion: '3.0.0',
     playthroughId: narrative.state.playthroughId,
     mapId: snapshot.mapId,
     anchorId: snapshot.anchorId,
-    narrative: narrative.state,
+    chapterNarratives: {
+      'chapter-garden-awakening': narrative.state,
+      'chapter-forgotten-shrine': shrineNarrative?.ok ? shrineNarrative.state : null,
+    },
     gameplay: encodeGameplayState(compiledGameplay, gameplay.state),
   };
   return JSON.stringify(envelope);
@@ -123,23 +162,40 @@ export function decodeGardenSave(
   if (!Number.isSafeInteger(parsed.schemaVersion)) return { status: 'corrupt' };
   if (parsed.schemaVersion === 1)
     return decodeV1(parsed as unknown as GardenSaveEnvelopeV1, compiledNarrative, compiledGameplay);
-  if (parsed.schemaVersion !== 2) return { status: 'unsupported' };
+  if (parsed.schemaVersion === 2) return decodeV2(parsed, compiledNarrative, compiledGameplay);
+  if (parsed.schemaVersion !== 3) return { status: 'unsupported' };
   if (
-    Object.keys(parsed).sort().join('\0') !== v2Keys.join('\0') ||
+    Object.keys(parsed).sort().join('\0') !== v3Keys.join('\0') ||
     parsed.gameId !== 'garden-adventure' ||
     typeof parsed.contentVersion !== 'string' ||
     typeof parsed.playthroughId !== 'string' ||
     !isMapId(parsed.mapId) ||
     typeof parsed.anchorId !== 'string' ||
-    typeof parsed.gameplay !== 'string'
+    typeof parsed.gameplay !== 'string' ||
+    !isRecord(parsed.chapterNarratives) ||
+    Object.keys(parsed.chapterNarratives).sort().join('\0') !==
+      ['chapter-forgotten-shrine', 'chapter-garden-awakening'].join('\0')
   ) {
     return { status: 'corrupt' };
   }
 
   const mapId = parsed.mapId;
   if (!isMapAnchor(mapId, parsed.anchorId)) return { status: 'corrupt' };
-  const narrative = decodeNarrativeState(compiledNarrative, parsed.narrative);
+  const chapterNarratives = parsed.chapterNarratives as GardenSaveEnvelopeV3['chapterNarratives'];
+  const narrative = decodeNarrativeState(
+    compiledNarrative,
+    chapterNarratives['chapter-garden-awakening'],
+  );
   if (!narrative.ok) return narrativeFailure(narrative.reason);
+  let shrineNarrative: NarrativeState | null = null;
+  if (chapterNarratives['chapter-forgotten-shrine'] !== null) {
+    const decodedShrine = decodeNarrativeState(
+      compiledShrineNarrative,
+      chapterNarratives['chapter-forgotten-shrine'],
+    );
+    if (!decodedShrine.ok) return narrativeFailure(decodedShrine.reason);
+    shrineNarrative = decodedShrine.state;
+  }
 
   let gameplayPayload: unknown;
   try {
@@ -156,7 +212,10 @@ export function decodeGardenSave(
   if (
     parsed.playthroughId !== narrative.state.playthroughId ||
     parsed.playthroughId !== gameplay.state.playthroughId ||
-    !isConsistent(mapId, narrative.state, gameplay.state)
+    (shrineNarrative !== null && shrineNarrative.playthroughId !== gameplay.state.playthroughId) ||
+    !isConsistent(mapId, narrative.state, gameplay.state) ||
+    !isShrineLocationConsistent(mapId, narrative.state, shrineNarrative, gameplay.state) ||
+    (shrineNarrative !== null && !isShrineConsistent(shrineNarrative, gameplay.state))
   )
     return { status: 'corrupt' };
 
@@ -166,9 +225,66 @@ export function decodeGardenSave(
       mapId,
       anchorId: parsed.anchorId as AnchorId,
       narrative: narrative.state,
+      shrineNarrative,
       gameplay: gameplay.state,
     },
   };
+}
+
+function decodeV2(
+  input: Record<string, unknown>,
+  compiledNarrative: CompiledNarrative,
+  compiledGameplay: CompiledGameplay,
+): GardenSaveInspection {
+  if (
+    Object.keys(input).sort().join('\0') !== v2Keys.join('\0') ||
+    input.gameId !== 'garden-adventure' ||
+    typeof input.contentVersion !== 'string' ||
+    typeof input.playthroughId !== 'string' ||
+    !isMapId(input.mapId) ||
+    typeof input.anchorId !== 'string' ||
+    typeof input.gameplay !== 'string'
+  )
+    return { status: 'corrupt' };
+  if (input.mapId === 'forgotten-shrine') return { status: 'corrupt' };
+  if (!isMapAnchor(input.mapId, input.anchorId)) return { status: 'corrupt' };
+  const narrative = decodeNarrativeState(compiledNarrative, input.narrative);
+  if (!narrative.ok) return narrativeFailure(narrative.reason);
+  const gameplay = decodeGameplayPayload(compiledGameplay, input.gameplay);
+  if (!gameplay.ok) return gameplay.failure;
+  if (
+    input.playthroughId !== narrative.state.playthroughId ||
+    input.playthroughId !== gameplay.state.playthroughId ||
+    !isConsistent(input.mapId, narrative.state, gameplay.state)
+  )
+    return { status: 'corrupt' };
+  return {
+    status: 'ready',
+    migratedFrom: 2,
+    snapshot: {
+      mapId: input.mapId,
+      anchorId: input.anchorId as AnchorId,
+      narrative: narrative.state,
+      shrineNarrative: null,
+      gameplay: gameplay.state,
+    },
+  };
+}
+
+function decodeGameplayPayload(compiled: CompiledGameplay, value: string) {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(value);
+  } catch {
+    return { ok: false as const, failure: { status: 'corrupt' as const } };
+  }
+  const result = decodeGameplayState(compiled, payload);
+  if (result.ok) return { ok: true as const, state: result.state };
+  if (result.reason.code === 'incompatible-definition')
+    return { ok: false as const, failure: { status: 'incompatible' as const } };
+  if (result.reason.code === 'unsupported-schema')
+    return { ok: false as const, failure: { status: 'unsupported' as const } };
+  return { ok: false as const, failure: { status: 'corrupt' as const } };
 }
 
 export function inspectGardenSave(
@@ -213,6 +329,7 @@ function decodeV1(
     typeof parsed.anchorId !== 'string'
   )
     return { status: 'corrupt' };
+  if (parsed.mapId === 'forgotten-shrine') return { status: 'corrupt' };
   if (!isMapAnchor(parsed.mapId, parsed.anchorId)) return { status: 'corrupt' };
   const narrative = decodeNarrativeState(compiledNarrative, parsed.narrative);
   if (!narrative.ok) return narrativeFailure(narrative.reason);
@@ -242,6 +359,8 @@ function decodeV1(
     gameplay = migrated;
   }
 
+  if (!isConsistent(parsed.mapId, narrative.state, gameplay)) return { status: 'corrupt' };
+
   return {
     status: 'ready',
     migratedFrom: 1,
@@ -249,6 +368,7 @@ function decodeV1(
       mapId: parsed.mapId,
       anchorId: parsed.anchorId as AnchorId,
       narrative: narrative.state,
+      shrineNarrative: null,
       gameplay,
     },
   };
@@ -316,7 +436,50 @@ function isConsistent(
     return false;
   if (narrative.endingId === 'ending-lantern' && getFact(narrative, 'lantern-lit') !== true)
     return false;
+  if (
+    gameplay.appliedRewardIds.includes('shrine-restoration') &&
+    getFact(narrative, 'tree-grown') !== true &&
+    getFact(narrative, 'lantern-lit') !== true
+  )
+    return false;
   return true;
+}
+
+function isShrineLocationConsistent(
+  mapId: GardenMapId,
+  chapterOne: NarrativeState,
+  shrineNarrative: NarrativeState | null,
+  gameplay: GameplayState,
+): boolean {
+  if (mapId === 'forgotten-shrine' && shrineNarrative === null) return false;
+  if (shrineNarrative !== null && !isChapterOneComplete(chapterOne)) return false;
+  return shrineNarrative !== null || !gameplay.appliedRewardIds.includes('shrine-restoration');
+}
+
+function isShrineConsistent(narrative: NarrativeState, gameplay: GameplayState): boolean {
+  const restored = getFact(narrative, 'spring-restored') === true;
+  const hasReward = gameplay.appliedRewardIds.includes('shrine-restoration');
+  const questStatus = narrative.quests['forgotten-spring-quest'];
+  const hasAllClues = ['water', 'light', 'growth'].every(
+    (clue) => getFact(narrative, `${clue}-clue-found`) === true,
+  );
+  if (
+    getFact(narrative, 'shrine-journey-started') !== true ||
+    (!restored && questStatus !== 'active') ||
+    (restored && questStatus !== 'completed') ||
+    (restored && !hasAllClues)
+  )
+    return false;
+  const experience = gameplay.characterProgress['garden-hero']?.experience ?? 0;
+  if (restored !== hasReward || (restored && experience < 36)) return false;
+  if (restored !== (narrative.endingId === 'ending-spring-restored')) return false;
+  if (!restored && narrative.endingId !== null) return false;
+  if (restored && narrative.quests['forgotten-spring-quest'] !== 'completed') return false;
+  return true;
+}
+
+function isChapterOneComplete(narrative: NarrativeState): boolean {
+  return narrative.endingId === 'ending-garden' || narrative.endingId === 'ending-lantern';
 }
 
 function narrativeFailure(reason: string): GardenSaveInspection {
@@ -327,7 +490,7 @@ function narrativeFailure(reason: string): GardenSaveInspection {
 }
 
 function isMapId(value: unknown): value is GardenMapId {
-  return value === 'village' || value === 'garden';
+  return value === 'village' || value === 'garden' || value === 'forgotten-shrine';
 }
 
 function isMapAnchor(mapId: GardenMapId, anchorId: string): boolean {

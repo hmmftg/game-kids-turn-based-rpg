@@ -35,7 +35,7 @@
   "bindings": {
     "garden-hero": {
       "assetId": "phase5-animated-guardian",
-      "mapIds": ["village", "garden"],
+      "mapIds": ["village", "garden", "forgotten-shrine"],
       "placement": { "kind": "player" }
     },
     "garden-guardian": {
@@ -70,6 +70,16 @@
       "maxTriangles": 16000,
       "maxEncodedModelBytes": 6291456,
       "maxDecodedGeometryBytes": 8388608
+    },
+    "forgotten-shrine": {
+      "modelInstances": {
+        "phase5-animated-guardian": 1
+      },
+      "maxUniqueAssets": 1,
+      "maxAssetInstances": 1,
+      "maxTriangles": 8000,
+      "maxEncodedModelBytes": 3145728,
+      "maxDecodedGeometryBytes": 4194304
     }
   }
 }
