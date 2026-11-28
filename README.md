@@ -29,7 +29,8 @@ flowchart LR
   classDef next fill:#fef3c7,stroke:#b45309,color:#78350f
   classDef planned fill:#e5e7eb,stroke:#6b7280,color:#1f2937
   class P1,P2,P3,P4,P5,P6,P6_2 complete
-  class P7,P8,P9 planned
+  class P7 next
+  class P8,P9 planned
 ```
 
 | Phase | Status | Evidence |
@@ -41,7 +42,7 @@ flowchart LR
 | 5. Animation/cinematics | ✅ Complete | [Phase 5 execution evidence](.plans/phase-5-model-animation-cinematics.md); [rendered previews](docs/previews/phase5/) |
 | 6. Creator tools | ✅ Complete | [.plans/phase-6-creator-tools.md](.plans/phase-6-creator-tools.md); [consumer screenshots](docs/previews/creator/) |
 | 6.2. Sample consolidation and release hardening | ✅ Complete | [Phase 6.2 execution ledger](.plans/phase-6-2-flagship-sample.md); [developer verification guide](SAMPLE-VERIFICATION.md) |
-| 7. Rich flagship RPG adventure | ⏳ Planned | [Product and release roadmap](PRODUCT-RELEASE-ROADMAP.md) |
+| 7. Rich flagship RPG adventure | 🚧 In progress | [Phase 7.1 execution ledger](.plans/phase-7-1-garden-shrine-chapter.md); [product and release roadmap](PRODUCT-RELEASE-ROADMAP.md) |
 | 8. Flagship release and acceptance | ⏳ Planned | [Product and release roadmap](PRODUCT-RELEASE-ROADMAP.md) |
 | 9. Player evaluation and future independent game decisions | ⏳ Planned | [Product and release roadmap](PRODUCT-RELEASE-ROADMAP.md) |
 
@@ -59,7 +60,7 @@ Garden of Stories is the one flagship framework sample. Mahalle remains a separa
 
 ### باغ قصه‌ها — Flagship framework sample
 
-The single flagship sample integrates public `waypoint-rpg-core`, `waypoint-rpg-narrative`, and `waypoint-rpg-gameplay`, plus `waypoint-rpg-three`. Its connected maps, branching story, tactical challenge, progression, GLB loading, character animation, and ending cinematics are composed by Garden-owned content and presentation.
+The single flagship sample integrates public `waypoint-rpg-core`, `waypoint-rpg-narrative`, and `waypoint-rpg-gameplay`, plus `waypoint-rpg-three`. Its two connected chapters, branching story, tactical challenge, clue-led shrine puzzle, persistent world changes, progression, GLB loading, character animation, and ending cinematics are composed by Garden-owned content and presentation.
 
 [Game guide](examples/garden-adventure/README.md) · `npm run sample:garden:dev`
 
@@ -75,8 +76,13 @@ The single flagship sample integrates public `waypoint-rpg-core`, `waypoint-rpg-
 | Guardian path | ![Actual باغ قصه‌ها — Guardian path](docs/previews/garden-adventure/09-guardian-outcome.png) |
 | Story ending and cinematic | ![Actual باغ قصه‌ها — Story ending and cinematic](docs/previews/garden-adventure/10-ending.png) |
 | Restored saved adventure | ![Actual باغ قصه‌ها — Restored saved adventure](docs/previews/garden-adventure/12-restored.png) |
+| Forgotten Shrine chapter | ![Actual باغ قصه‌ها — Forgotten Shrine chapter](docs/previews/garden-adventure/14-forgotten-shrine.png) |
+| Persian keeper dialogue | ![Actual باغ قصه‌ها — Persian keeper dialogue](docs/previews/garden-adventure/15-shrine-sage.png) |
+| Puzzle retry feedback | ![Actual باغ قصه‌ها — Puzzle retry feedback](docs/previews/garden-adventure/18-shrine-retry.png) |
+| Restored spring and waterway | ![Actual باغ قصه‌ها — Restored spring and waterway](docs/previews/garden-adventure/20-restored-spring.png) |
+| Reloaded completed chapter | ![Actual باغ قصه‌ها — Reloaded completed chapter](docs/previews/garden-adventure/22-restored-chapter-two.png) |
 
-Other captures: [01-title](docs/previews/garden-adventure/01-title.png) · [11-mobile](docs/previews/garden-adventure/11-mobile.png).
+Other captures: [01-title](docs/previews/garden-adventure/01-title.png) · [11-mobile](docs/previews/garden-adventure/11-mobile.png) · [13-shrine-entrance](docs/previews/garden-adventure/13-shrine-entrance.png) · [16-shrine-clue](docs/previews/garden-adventure/16-shrine-clue.png) · [17-shrine-puzzle](docs/previews/garden-adventure/17-shrine-puzzle.png) · [19-shrine-completion](docs/previews/garden-adventure/19-shrine-completion.png) · [21-shrine-mobile-portrait](docs/previews/garden-adventure/21-shrine-mobile-portrait.png).
 
 ### محله مهربانی — Separate first-party product
 

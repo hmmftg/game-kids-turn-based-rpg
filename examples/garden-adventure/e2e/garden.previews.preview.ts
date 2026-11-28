@@ -136,7 +136,7 @@ test('capture real production gameplay states and verify screenshot provenance',
   const captures: Awaited<ReturnType<typeof capture>>[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
-  await page.goto('/');
+  await page.goto('/?cinematicprobe=1');
   await expect(page.getByRole('heading', { name: 'باغ قصه‌ها' })).toBeVisible();
   await expect(page.getByTestId('garden-offline-status')).toHaveText(
     'بازی برای باز شدن آفلاین آماده است',

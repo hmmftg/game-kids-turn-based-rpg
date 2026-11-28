@@ -29,7 +29,7 @@ const games = [
       tick +
       'waypoint-rpg-three' +
       tick +
-      '. Its connected maps, branching story, tactical challenge, progression, GLB loading, character animation, and ending cinematics are composed by Garden-owned content and presentation.',
+      '. Its two connected chapters, branching story, tactical challenge, clue-led shrine puzzle, persistent world changes, progression, GLB loading, character animation, and ending cinematics are composed by Garden-owned content and presentation.',
     readme: 'examples/garden-adventure/README.md',
     run: 'npm run sample:garden:dev',
     folder: 'docs/previews/garden-adventure',
@@ -46,6 +46,16 @@ const games = [
       '10-ending.png',
       '11-mobile.png',
       '12-restored.png',
+      '13-shrine-entrance.png',
+      '14-forgotten-shrine.png',
+      '15-shrine-sage.png',
+      '16-shrine-clue.png',
+      '17-shrine-puzzle.png',
+      '18-shrine-retry.png',
+      '19-shrine-completion.png',
+      '20-restored-spring.png',
+      '21-shrine-mobile-portrait.png',
+      '22-restored-chapter-two.png',
     ],
     columns: [
       ['02-village.png', 'Connected village map'],
@@ -58,6 +68,11 @@ const games = [
       ['09-guardian-outcome.png', 'Guardian path'],
       ['10-ending.png', 'Story ending and cinematic'],
       ['12-restored.png', 'Restored saved adventure'],
+      ['14-forgotten-shrine.png', 'Forgotten Shrine chapter'],
+      ['15-shrine-sage.png', 'Persian keeper dialogue'],
+      ['18-shrine-retry.png', 'Puzzle retry feedback'],
+      ['20-restored-spring.png', 'Restored spring and waterway'],
+      ['22-restored-chapter-two.png', 'Reloaded completed chapter'],
     ],
   },
   {
@@ -104,7 +119,7 @@ function verifyImageSet(game) {
   if (
     !Number.isInteger(manifest.schemaVersion) ||
     manifest.schemaVersion < 1 ||
-    manifest.schemaVersion > 2 ||
+    manifest.schemaVersion > 3 ||
     !/^[0-9a-f]{40}$/.test(manifest.sourceCommit)
   ) {
     throw new Error(`Invalid screenshot provenance manifest: ${manifestPath}`);
@@ -124,6 +139,30 @@ function verifyImageSet(game) {
       )
     ) {
       throw new Error(`Model source hashes and license attributions are required: ${manifestPath}`);
+    }
+  }
+  if (manifest.schemaVersion === 3) {
+    const validViewport = (viewport) =>
+      viewport && Number.isInteger(viewport.width) && Number.isInteger(viewport.height);
+    if (
+      !manifest.browser ||
+      typeof manifest.browser.name !== 'string' ||
+      typeof manifest.browser.version !== 'string' ||
+      !manifest.renderer ||
+      typeof manifest.renderer.api !== 'string' ||
+      typeof manifest.renderer.renderer !== 'string' ||
+      typeof manifest.assetMode !== 'string' ||
+      manifest.images.some(
+        (image) =>
+          typeof image.sceneState !== 'string' ||
+          image.sceneState.length === 0 ||
+          !validViewport(image.viewport) ||
+          (image.mapId !== null && typeof image.mapId !== 'string'),
+      )
+    ) {
+      throw new Error(
+        `Browser, renderer, viewport and scene provenance are required: ${manifestPath}`,
+      );
     }
   }
   const records = new Map(manifest.images.map((image) => [image.file, image]));
