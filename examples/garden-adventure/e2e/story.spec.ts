@@ -125,12 +125,15 @@ test('completes the gardener path using package inventory, progression and equip
     .toBe(true);
   let save = await readSave(page);
   expect(save).toMatchObject({
-    schemaVersion: 2,
+    schemaVersion: 3,
     mapId: 'garden',
-    narrative: {
-      quests: { 'gardener-quest': 'completed' },
-      facts: { 'tree-grown': true, 'garden-outcome': 'tree' },
-      endingId: 'ending-garden',
+    chapterNarratives: {
+      'chapter-garden-awakening': {
+        quests: { 'gardener-quest': 'completed' },
+        facts: { 'tree-grown': true, 'garden-outcome': 'tree' },
+        endingId: 'ending-garden',
+      },
+      'chapter-forgotten-shrine': null,
     },
   });
   expect(JSON.parse(save.gameplay)).toMatchObject({
@@ -278,7 +281,7 @@ test('wins a real 5x5 guardian trial and commits its package outcome into the st
   expect(gameplay.appliedRewardIds).toContain(
     `encounter:${gameplay.outcomeMarkers[0].encounterInstanceId}:victory`,
   );
-  expect(save.narrative).toMatchObject({
+  expect(save.chapterNarratives['chapter-garden-awakening']).toMatchObject({
     quests: { 'lantern-quest': 'completed' },
     facts: { 'clue-found': true, 'lantern-lit': true, 'garden-outcome': 'guardian' },
     endingId: 'ending-lantern',
@@ -311,8 +314,10 @@ test('Escape withdraws kindly and the guardian offers a retry without losing que
   expect(JSON.parse(withdrawn.gameplay).outcomeMarkers).toEqual([
     expect.objectContaining({ outcome: 'withdrawn', consequenceId: 'guardian-retry' }),
   ]);
-  expect(withdrawn.narrative.quests['lantern-quest']).toBe('active');
-  expect(withdrawn.narrative.endingId).toBeNull();
+  expect(withdrawn.chapterNarratives['chapter-garden-awakening'].quests['lantern-quest']).toBe(
+    'active',
+  );
+  expect(withdrawn.chapterNarratives['chapter-garden-awakening'].endingId).toBeNull();
 
   await startGuardianTrial(page);
   const active = await readSave(page);

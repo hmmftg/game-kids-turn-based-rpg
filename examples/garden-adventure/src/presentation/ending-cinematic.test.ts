@@ -15,4 +15,13 @@ describe('Garden ending timelines', () => {
     expect(timeline.cues[1]).toMatchObject({ actorId: 'guardian', action: 'interact' });
     expect(timeline.registry.dialogues['lantern-ending']?.text).toContain('فانوس روشن شد');
   });
+
+  it('stages the committed Shrine restoration as a short camera, character and narration sequence', () => {
+    const timeline = createGardenEndingTimeline('ending-spring-restored');
+    expect(timeline.id).toBe('forgotten-spring-ending');
+    expect(timeline.cues.map((cue) => cue.kind)).toEqual(['camera', 'animation', 'dialogue']);
+    expect(timeline.cues[1]).toMatchObject({ actorId: 'hero', action: 'interact' });
+    expect(timeline.registry.cameras.spring).toBeDefined();
+    expect(timeline.registry.dialogues['spring-ending']?.text).toContain('چشمه دوباره جاری شد');
+  });
 });

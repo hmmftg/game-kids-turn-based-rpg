@@ -12,7 +12,7 @@ import type {
   WorldMap,
 } from 'waypoint-rpg-core';
 
-export type GardenMapId = 'village' | 'garden';
+export type GardenMapId = 'village' | 'garden' | 'forgotten-shrine';
 
 export type GardenTargetId =
   | 'fountain'
@@ -26,7 +26,14 @@ export type GardenTargetId =
   | 'guardian'
   | 'ancient-lantern'
   | 'recap-bench'
-  | 'village-gate';
+  | 'village-gate'
+  | 'shrine-gate'
+  | 'shrine-return-gate'
+  | 'shrine-keeper'
+  | 'water-inscription'
+  | 'light-inscription'
+  | 'growth-inscription'
+  | 'spring-mechanism';
 
 export type GardenTargetKind =
   | 'fountain'
@@ -39,7 +46,10 @@ export type GardenTargetKind =
   | 'stone'
   | 'guardian'
   | 'lantern'
-  | 'bench';
+  | 'bench'
+  | 'shrine-keeper'
+  | 'inscription'
+  | 'mechanism';
 
 export interface GardenTarget {
   readonly id: GardenTargetId;
@@ -52,7 +62,11 @@ export interface GardenTarget {
 export type GardenAnchor = Anchor & { readonly targetId?: GardenTargetId };
 
 const mapId = (id: GardenMapId): MapId =>
-  (id === 'village' ? 'map-village' : 'map-garden') as MapId;
+  (id === 'village'
+    ? 'map-village'
+    : id === 'garden'
+      ? 'map-garden'
+      : 'map-forgotten-shrine') as MapId;
 const anchorId = (id: string): AnchorId => id as AnchorId;
 
 function anchor(
@@ -82,7 +96,9 @@ function anchor(
       ? { transitionId: 'transition-to-garden' as TransitionId }
       : targetId === 'village-gate'
         ? { transitionId: 'transition-to-village' as TransitionId }
-        : {}),
+        : targetId === 'shrine-return-gate'
+          ? { transitionId: 'transition-to-garden-from-shrine' as TransitionId }
+          : {}),
     ...(targetId ? { targetId } : {}),
   };
 }
@@ -98,6 +114,12 @@ export const gardenMaps: Readonly<Record<GardenMapId, WorldMap>> = {
     id: mapId('garden'),
     bounds: { minX: -8, maxX: 8, minZ: -7, maxZ: 7 },
     spawnAnchorId: anchorId('garden-village-gate'),
+    cameraZoom: 1,
+  },
+  'forgotten-shrine': {
+    id: mapId('forgotten-shrine'),
+    bounds: { minX: -8, maxX: 8, minZ: -7, maxZ: 7 },
+    spawnAnchorId: anchorId('shrine-entry'),
     cameraZoom: 1,
   },
 };
@@ -119,6 +141,17 @@ const gardenAnchors: readonly GardenAnchor[] = [
   anchor('garden-guardian', 'garden', 0, -3, 'guardian'),
   anchor('garden-lantern', 'garden', 4, 2, 'ancient-lantern'),
   anchor('garden-bench', 'garden', 0, -4, 'recap-bench'),
+  anchor('garden-shrine-gate', 'garden', 6.5, -1.5, 'shrine-gate'),
+];
+
+const shrineAnchors: readonly GardenAnchor[] = [
+  anchor('shrine-entry', 'forgotten-shrine', 0, 5, 'shrine-return-gate'),
+  anchor('shrine-central', 'forgotten-shrine', 0, 2),
+  anchor('shrine-keeper', 'forgotten-shrine', 0, 0, 'shrine-keeper'),
+  anchor('shrine-water', 'forgotten-shrine', -4, 0, 'water-inscription'),
+  anchor('shrine-light', 'forgotten-shrine', 4, 0, 'light-inscription'),
+  anchor('shrine-growth', 'forgotten-shrine', 0, -3, 'growth-inscription'),
+  anchor('shrine-mechanism', 'forgotten-shrine', 0, -5, 'spring-mechanism'),
 ];
 
 const edge = (from: string, to: string): Edge => ({
@@ -152,6 +185,19 @@ export const gardenGraphs: Readonly<Record<GardenMapId, GraphSource<GardenAnchor
       edge('garden-clue', 'garden-lantern'),
       edge('garden-lantern', 'garden-bench'),
       edge('garden-bed', 'garden-bench'),
+      edge('garden-lantern', 'garden-shrine-gate'),
+    ],
+  },
+  'forgotten-shrine': {
+    anchors: shrineAnchors,
+    edges: [
+      edge('shrine-entry', 'shrine-central'),
+      edge('shrine-central', 'shrine-keeper'),
+      edge('shrine-central', 'shrine-water'),
+      edge('shrine-central', 'shrine-light'),
+      edge('shrine-central', 'shrine-growth'),
+      edge('shrine-growth', 'shrine-mechanism'),
+      edge('shrine-mechanism', 'shrine-entry'),
     ],
   },
 };
@@ -241,6 +287,55 @@ export const gardenTargets: readonly GardenTarget[] = [
     kind: 'bench',
     position: [0, 0, -5.5],
   },
+  {
+    id: 'shrine-gate',
+    mapId: 'garden',
+    anchorId: anchorId('garden-shrine-gate'),
+    kind: 'gate',
+    position: [6.5, 0, -2.2],
+  },
+  {
+    id: 'shrine-return-gate',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-entry'),
+    kind: 'gate',
+    position: [0, 0, 6.3],
+  },
+  {
+    id: 'shrine-keeper',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-keeper'),
+    kind: 'shrine-keeper',
+    position: [0, 0, -0.7],
+  },
+  {
+    id: 'water-inscription',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-water'),
+    kind: 'inscription',
+    position: [-4, 0, -0.8],
+  },
+  {
+    id: 'light-inscription',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-light'),
+    kind: 'inscription',
+    position: [4, 0, -0.8],
+  },
+  {
+    id: 'growth-inscription',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-growth'),
+    kind: 'inscription',
+    position: [0, 0, -3.8],
+  },
+  {
+    id: 'spring-mechanism',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-mechanism'),
+    kind: 'mechanism',
+    position: [0, 0, -5.8],
+  },
 ];
 
 export const mapTransitions: readonly MapTransition[] = [
@@ -258,6 +353,20 @@ export const mapTransitions: readonly MapTransition[] = [
     toMap: gardenMaps.village.id,
     toAnchor: anchorId('village-garden-gate'),
   },
+  {
+    id: 'transition-to-garden-from-shrine' as TransitionId,
+    fromMap: gardenMaps['forgotten-shrine'].id,
+    fromAnchor: anchorId('shrine-entry'),
+    toMap: gardenMaps.garden.id,
+    toAnchor: anchorId('garden-shrine-gate'),
+  },
+  {
+    id: 'transition-to-shrine' as TransitionId,
+    fromMap: gardenMaps.garden.id,
+    fromAnchor: anchorId('garden-shrine-gate'),
+    toMap: gardenMaps['forgotten-shrine'].id,
+    toAnchor: anchorId('shrine-entry'),
+  },
 ];
 
 export function getGardenTarget(id: string): GardenTarget | null {
@@ -267,5 +376,6 @@ export function getGardenTarget(id: string): GardenTarget | null {
 export function gardenMapName(id: string): GardenMapId | null {
   if (id === 'map-village') return 'village';
   if (id === 'map-garden') return 'garden';
+  if (id === 'map-forgotten-shrine') return 'forgotten-shrine';
   return null;
 }

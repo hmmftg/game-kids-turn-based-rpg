@@ -47,6 +47,24 @@ commit. The branch remains local, so no remote Actions run was triggered. The
 release gate still requires an independent reviewer for each exact asset hash;
 this approval belongs to Phase 8 release acceptance.
 
+## Phase 7 — Rich flagship RPG adventure (in progress)
+
+Garden remains the only flagship game. Phase 7 expands its existing story as
+one continuous, Persian-first adventure; it does not create another sample
+application or alter Mahalle's product scope.
+
+| Milestone                                          | Scope                                                                                                                                                            | Status                                                                                                                                 |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 7.1 — Chapter progression and the Forgotten Shrine | Preserve both Chapter 1 outcomes, migrate v1/v2 saves, and deliver a connected, clue-led shrine chapter with persistent consequences and a cancelable cinematic. | Complete; implementation and acceptance evidence are recorded in the [Phase 7.1 ledger](../.plans/phase-7-1-garden-shrine-chapter.md). |
+| 7.2 — Richer exploration                           | Add authored exploration, quest chains, and NPC interactions to the continuous Garden adventure.                                                                 | Planned                                                                                                                                |
+| 7.3 — Tactical gameplay and character progression  | Expand the existing turn-based tactical and progression experience where supported by authored content.                                                          | Planned                                                                                                                                |
+| 7.4 — Assets, animation, and environments          | Improve the presentation of authored locations and characters with approved assets and fallbacks.                                                                | Planned                                                                                                                                |
+| 7.5 — Complete adventure and outcomes              | Author the remaining chapters and the adventure's final outcomes.                                                                                                | Planned                                                                                                                                |
+| 7.6 — Gameplay acceptance and polish               | Complete cross-device gameplay acceptance, accessibility review, polish, and recovery evidence.                                                                  | Planned                                                                                                                                |
+
+Only the milestone in progress is in scope at a time. Phase 7 development does
+not open the independent Phase 8 asset-rights and release-approval gate.
+
 ## Deferred independent game proposals
 
 The concepts below were proposed for an earlier five-game portfolio. Preserve
@@ -179,6 +197,6 @@ These are drafts for later issue creation. No remote issues are part of the curr
 
 The Phase 5 asset-animation prototype and Phase 6 creator workflow remain
 historical completed milestones with their evidence intact. Phase 6.2
-consolidation is complete locally; Phase 7 is next. Do not begin Phase 7
-content production as part of this task, create remote issues, deploy, publish,
-or request a paid subscription.
+consolidation is complete locally; Phase 7 is in progress. Do not begin a later
+Phase 7 milestone without its own scope and acceptance evidence, create remote
+issues, deploy, publish, or request a paid subscription.

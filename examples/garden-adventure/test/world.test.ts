@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { findPath, type AnchorId } from 'waypoint-rpg-core';
 import { createGardenRuntime } from '../src/game/runtime.js';
-import { gardenGraphs, gardenMaps, gardenTargets, mapTransitions } from '../src/world/world.js';
+import {
+  gardenGraphs,
+  gardenMaps,
+  gardenTargets,
+  mapTransitions,
+  type GardenMapId,
+} from '../src/world/world.js';
 
 describe('Garden world navigation', () => {
   it('has a core path from each map entrance to each target', () => {
-    for (const mapId of ['village', 'garden'] as const) {
+    for (const mapId of Object.keys(gardenMaps) as GardenMapId[]) {
       const map = gardenMaps[mapId];
       const graph = gardenGraphs[mapId];
       const targets = gardenTargets.filter((target) => target.mapId === mapId);
@@ -18,10 +24,24 @@ describe('Garden world navigation', () => {
   });
 
   it('registers a reciprocal village and garden gate pair', () => {
-    expect(mapTransitions).toEqual([
-      expect.objectContaining({ fromMap: 'map-village', toMap: 'map-garden' }),
-      expect.objectContaining({ fromMap: 'map-garden', toMap: 'map-village' }),
-    ]);
+    expect(mapTransitions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ fromMap: 'map-village', toMap: 'map-garden' }),
+        expect.objectContaining({ fromMap: 'map-garden', toMap: 'map-village' }),
+        expect.objectContaining({
+          fromMap: 'map-garden',
+          toMap: 'map-forgotten-shrine',
+          fromAnchor: 'garden-shrine-gate',
+          toAnchor: 'shrine-entry',
+        }),
+        expect.objectContaining({
+          fromMap: 'map-forgotten-shrine',
+          toMap: 'map-garden',
+          fromAnchor: 'shrine-entry',
+          toAnchor: 'garden-shrine-gate',
+        }),
+      ]),
+    );
   });
 
   it('requires a matching committed waypoint before interacting with a target', () => {

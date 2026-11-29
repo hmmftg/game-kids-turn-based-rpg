@@ -1,90 +1,303 @@
 {
-  "schemaVersion": 1,
-  "sourceCommit": "b52fb3a575d98c916da114f5f32f58ed80b69949",
+  "schemaVersion": 3,
+  "sourceCommit": "4fa36e771eedca5f2ed632e4f13893bbfb1cb8fd",
+  "browser": {
+    "name": "chromium",
+    "version": "153.0.8010.12",
+    "locale": "fa-IR"
+  },
+  "renderer": {
+    "api": "WebGL2",
+    "vendor": "Google Inc. (Google)",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "assetMode": "bundled-and-procedural-public-fallbacks",
   "images": [
     {
       "file": "01-title.png",
+      "sceneState": "title-screen",
+      "mapId": null,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
       "height": 900,
-      "bytes": 37212,
-      "sha256": "07814f9d2e2fce9864707e5233821872d7b78026c61bcdf1e37e9d971f3337ac"
+      "bytes": 36315,
+      "sha256": "f33daed7cadd8bec724045948842b6b6064ad7f9c9eb6ce0100a8966627324d6"
     },
     {
       "file": "02-village.png",
+      "sceneState": "village-exploration",
+      "mapId": "village",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
       "height": 1094,
-      "bytes": 81299,
-      "sha256": "0b2b7f47c1accd79f7d215a0e8c411c8d747835397aa4888a7cb287ef94f57fc"
+      "bytes": 80403,
+      "sha256": "05bde2bfa347cbe8af2ab0b3949d7f954f96b834b4f978a1932f65d66b1ca460"
     },
     {
       "file": "03-dialogue.png",
+      "sceneState": "chapter-one-gardener-dialogue",
+      "mapId": "village",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
       "height": 1094,
-      "bytes": 95216,
-      "sha256": "c66dc13074d434722ccaf8b9ae0af49890cba469f4e812517ad6ce5b47b36935"
+      "bytes": 94285,
+      "sha256": "67be7c14a29a6a76c4d78844286fa950ea4514d8528dd06655af761828a191ee"
     },
     {
       "file": "04-inventory.png",
+      "sceneState": "tree-outcome-inventory",
+      "mapId": "garden",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
-      "height": 1360,
-      "bytes": 111305,
-      "sha256": "cb8aee2e57dc36ad44742e183f3013153f2a27095b77d19d4064465db92ca12e"
+      "height": 1416,
+      "bytes": 116223,
+      "sha256": "b9b0d4c7a9a2ba015e500802eeeba8abfcb11ee02a0fa589f33f777c0893139c"
     },
     {
       "file": "05-garden-before.png",
+      "sceneState": "chapter-one-garden-before",
+      "mapId": "garden",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
-      "height": 1094,
-      "bytes": 79052,
-      "sha256": "d383be31744ab0f3415b1645fe97ca53ca73291bd68f80a1c48efeee20c1274d"
+      "height": 1150,
+      "bytes": 81333,
+      "sha256": "a8df1885005b6d48faa07c0a2ce33ef606aff565a2d5ff0c3dfe4af3b1b03189"
     },
     {
       "file": "06-garden-restored.png",
+      "sceneState": "chapter-one-tree-outcome",
+      "mapId": "garden",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
-      "height": 1158,
-      "bytes": 90548,
-      "sha256": "7d38c1fc6b2574048a16d139c1219598255e123cdbfdcbc7c6b93f2cdb59e33f"
+      "height": 1214,
+      "bytes": 95603,
+      "sha256": "993a1ef7956a616c4bbb9e3ed0cb9cc9bc84e2b4dae293500f3f47403d9a57a6"
     },
     {
       "file": "07-tactical-battle.png",
+      "sceneState": "chapter-one-tactical-encounter",
+      "mapId": "garden",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
-      "height": 1094,
-      "bytes": 89206,
-      "sha256": "3f77b64dab22a40e9a2906bdc4b8206a63b1d5640be6fdb0fc1b50fcbfbf8350"
+      "height": 1150,
+      "bytes": 91284,
+      "sha256": "d4a58130935c784ac0c7ba12aa6b562ac383cef152bfeeb3ee85c98e48d8a6fe"
     },
     {
       "file": "08-ability-effect.png",
+      "sceneState": "chapter-one-ability-effect",
+      "mapId": "garden",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
-      "height": 1094,
-      "bytes": 97327,
-      "sha256": "3b5ff5e00db7e66b7a25aae43771a6f55c9895bf0d7f31a391ce5c6e559fb1cd"
+      "height": 1150,
+      "bytes": 99393,
+      "sha256": "6ccabe65c91f401477384e4b5719cc5abb5e88e4f9f792d51b252a28d9aff9c0"
     },
     {
       "file": "09-guardian-outcome.png",
+      "sceneState": "chapter-one-lantern-outcome",
+      "mapId": "garden",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
-      "height": 1158,
-      "bytes": 96316,
-      "sha256": "59662d6d676da32c77a7833d2716494afe101784575072994e6a9615ed648a3d"
+      "height": 1214,
+      "bytes": 99018,
+      "sha256": "7db92364479fe3075ce93506bea3e6ee231218e562281d71dd78428eab9c6ce4"
     },
     {
       "file": "10-ending.png",
+      "sceneState": "chapter-one-lantern-recap",
+      "mapId": "garden",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
-      "height": 1158,
-      "bytes": 101793,
-      "sha256": "89ccf125fc39de583853788e60c1838498117e0ebf0a7cc2ecec9a115231111f"
+      "height": 1214,
+      "bytes": 104068,
+      "sha256": "74acaca231c19fbefb28d6acd7e21aeb686dae779486641c268afd3439628e2e"
     },
     {
       "file": "11-mobile.png",
+      "sceneState": "chapter-one-mobile-portrait",
+      "mapId": "garden",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
       "width": 390,
-      "height": 1381,
-      "bytes": 78314,
-      "sha256": "ab7e0bd8526f4b8cddbf32eb0e64d872bbf441a35a5c70f82ffb9a0edb4da9b9"
+      "height": 1440,
+      "bytes": 82370,
+      "sha256": "9396505fe9b32e72ccefdc71f3e172546bc503a3b6ff675ba70fb7169e9cb922"
     },
     {
       "file": "12-restored.png",
+      "sceneState": "chapter-one-mid-combat-reload",
+      "mapId": "garden",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
       "width": 1440,
-      "height": 1094,
-      "bytes": 93834,
-      "sha256": "00831d766c4cbf937b35df5b632fc9007e0dc6d6d258646f938e89bf49ee4f74"
+      "height": 1150,
+      "bytes": 95919,
+      "sha256": "922c8887a2ee8397d70a1f11c917172eb548080e66a4dbe8a56a520caa77e143"
+    },
+    {
+      "file": "13-shrine-entrance.png",
+      "sceneState": "chapter-two-unlocked-garden-entrance",
+      "mapId": "garden",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1214,
+      "bytes": 99008,
+      "sha256": "c5be5864a2a46f2711a7e2b36a6b9236907aa043c8740c9953e02066f3a2b673"
+    },
+    {
+      "file": "14-forgotten-shrine.png",
+      "sceneState": "shrine-arrival-and-introduction",
+      "mapId": "forgotten-shrine",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1237,
+      "bytes": 116874,
+      "sha256": "e3dd36a477fb5b8ffb2adbbc5d29a0cc2d1958862ce1243f6e4d40333b66cd52"
+    },
+    {
+      "file": "15-shrine-sage.png",
+      "sceneState": "keeper-explains-symbol-order",
+      "mapId": "forgotten-shrine",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1237,
+      "bytes": 119710,
+      "sha256": "a2d68d0560374c691623c5033b34a3d214592a39473e9081695954b974117c1e"
+    },
+    {
+      "file": "16-shrine-clue.png",
+      "sceneState": "water-inscription-discovered",
+      "mapId": "forgotten-shrine",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1237,
+      "bytes": 113223,
+      "sha256": "391c19513971b6e435086406a3d459c7aa42077a4ec4c859b26b56e1b682c5ce"
+    },
+    {
+      "file": "17-shrine-puzzle.png",
+      "sceneState": "ordered-symbol-puzzle",
+      "mapId": "forgotten-shrine",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1237,
+      "bytes": 104267,
+      "sha256": "c9b8418522233630bffc386abb1ebb214d72da038b92682f0fec74d37e475219"
+    },
+    {
+      "file": "18-shrine-retry.png",
+      "sceneState": "gentle-wrong-order-retry",
+      "mapId": "forgotten-shrine",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1237,
+      "bytes": 105737,
+      "sha256": "7c5540f0e886e2731b4a6b401cd8996059c68760f7677faa6c9f588c541c79d4"
+    },
+    {
+      "file": "19-shrine-completion.png",
+      "sceneState": "chapter-two-completion-cinematic",
+      "mapId": "forgotten-shrine",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1158,
+      "bytes": 101298,
+      "sha256": "c96b382230657dc16e59df11ed93e368d22227bed1f53fd9282736d9243abac0"
+    },
+    {
+      "file": "20-restored-spring.png",
+      "sceneState": "persistent-restored-spring-world",
+      "mapId": "forgotten-shrine",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1158,
+      "bytes": 85437,
+      "sha256": "4f0e4e87aca657f23e61faf96e66f48eef4fc5900c65580f5b4aeefedfc6c5b6"
+    },
+    {
+      "file": "21-shrine-mobile-portrait.png",
+      "sceneState": "shrine-mobile-portrait",
+      "mapId": "forgotten-shrine",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 390,
+      "height": 1154,
+      "bytes": 65463,
+      "sha256": "65ff80eb8b89bac77771b5c71918ca04ea8da049b7136547b4c7656174bebd67"
+    },
+    {
+      "file": "22-restored-chapter-two.png",
+      "sceneState": "reloaded-completed-chapter-two",
+      "mapId": "forgotten-shrine",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1158,
+      "bytes": 101555,
+      "sha256": "3e8f330e07f337c5093151b2abe6fbdde24ec285fe2694ae3cd04d2c81b519d9"
     }
   ]
 }

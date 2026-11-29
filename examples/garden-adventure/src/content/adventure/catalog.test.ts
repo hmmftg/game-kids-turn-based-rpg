@@ -8,6 +8,7 @@ import {
 type MutableChapter = {
   id: string;
   mapIds: string[];
+  unlockRequirements: { chapterId: string; outcomeIds: string[] }[];
   questChains: { id: string; alternativeQuestIds: string[] }[];
   npcIds: string[];
   dialogueIds: string[];
@@ -36,18 +37,25 @@ function validateCatalog(catalog: MutableCatalog): readonly string[] {
 }
 
 describe('Garden adventure content catalog', () => {
-  it('connects the current maps and resolves chapter membership from the existing save map', () => {
+  it('connects both chapters and resolves ownership from the saved map', () => {
     expect(validateGardenAdventureCatalog()).toEqual([]);
-    expect(gardenAdventureCatalog.mapConnections).toHaveLength(2);
+    expect(gardenAdventureCatalog.mapConnections).toHaveLength(4);
     expect(gardenAdventureCatalog.mapConnections).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ fromMap: 'map-village', toMap: 'map-garden' }),
         expect.objectContaining({ fromMap: 'map-garden', toMap: 'map-village' }),
+        expect.objectContaining({ fromMap: 'map-garden', toMap: 'map-forgotten-shrine' }),
+        expect.objectContaining({ fromMap: 'map-forgotten-shrine', toMap: 'map-garden' }),
       ]),
     );
     expect(gardenChapterIdForMap('village')).toBe('chapter-garden-awakening');
     expect(gardenChapterIdForMap('garden')).toBe('chapter-garden-awakening');
-    expect(gardenAdventureCatalog.persistence.schemaVersion).toBe(2);
+    expect(gardenChapterIdForMap('forgotten-shrine')).toBe('chapter-forgotten-shrine');
+    expect(gardenAdventureCatalog.chapters[1]?.unlockRequirements[0]?.outcomeIds).toEqual([
+      'ending-garden',
+      'ending-lantern',
+    ]);
+    expect(gardenAdventureCatalog.persistence.schemaVersion).toBe(3);
   });
 
   it('indexes the game-owned narrative, progression, tactical and cinematic definitions', () => {
@@ -58,7 +66,20 @@ describe('Garden adventure content catalog', () => {
     ]);
     expect(chapter.encounterIds).toContain('guardian-trial');
     expect(chapter.assetBindings['garden-hero']).toBe('phase5-animated-guardian');
-    expect(chapter.cinematicIds).toEqual(['garden-tree-ending', 'garden-lantern-ending']);
+    expect(chapter.cinematicIds).toEqual([
+      'garden-tree-ending',
+      'garden-lantern-ending',
+      'forgotten-spring-ending',
+    ]);
+    const shrine = gardenAdventureCatalog.chapters[1]!;
+    expect(shrine.questChains[0]?.alternativeQuestIds).toEqual(['forgotten-spring-quest']);
+    expect(shrine.npcIds).toEqual(['shrine-keeper']);
+    expect(shrine.dialogueIds).toContain('shrine-introduction-lantern');
+    expect(shrine.cinematicIds).toEqual(['forgotten-spring-ending']);
+    expect(shrine.conditionalSceneObjects).toEqual({
+      'spring-restored': 'shrine-water-channel',
+    });
+    expect(shrine.assetBindings['garden-hero']).toBe('phase5-animated-guardian');
   });
 
   it('validates gameplay categories, NPCs, cinematics, conditional facts, and asset bindings', () => {
@@ -72,6 +93,7 @@ describe('Garden adventure content catalog', () => {
     chapter.cinematicIds.push('missing-cinematic');
     chapter.conditionalSceneObjects['missing-fact'] = 'unknown-scene-object';
     chapter.assetBindings['garden-hero'] = 'phase5-textured-static';
+    invalid.chapters[1]!.unlockRequirements[0]!.outcomeIds = ['ending-missing'];
 
     const errors = validateCatalog(invalid);
     expect(errors).toEqual(
@@ -84,6 +106,7 @@ describe('Garden adventure content catalog', () => {
         expect.stringContaining('unknown cinematic missing-cinematic'),
         expect.stringContaining('conditional scene object missing-fact references unknown fact'),
         expect.stringContaining('asset binding garden-hero does not match its model policy'),
+        expect.stringContaining('unknown unlock outcome ending-missing'),
       ]),
     );
   });
@@ -91,8 +114,10 @@ describe('Garden adventure content catalog', () => {
   it('requires every map to have exactly one owning chapter', () => {
     const missing = structuredClone(gardenAdventureCatalog) as unknown as MutableCatalog;
     missing.chapters[0]!.mapIds = ['village'];
+    missing.chapters[1]!.mapIds = [];
     const missingErrors = validateCatalog(missing);
     expect(missingErrors).toContain('Map garden has no chapter owner.');
+    expect(missingErrors).toContain('Map forgotten-shrine has no chapter owner.');
     expect(missingErrors).toContain(
       'chapter-garden-awakening: NPC guardian is outside its chapter map ownership.',
     );

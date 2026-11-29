@@ -17,6 +17,7 @@ import {
   createNarrativeState,
   decodeNarrativeState,
   getFact,
+  getDialogueView,
   getQuestStatus,
   transitionNarrative,
   type NarrativeDefinition,
@@ -26,6 +27,7 @@ import {
 } from 'waypoint-rpg-narrative';
 import { gardenGameplayDefinition } from '../content/gameplay.js';
 import { gardenNarrativeDefinition } from '../content/story.js';
+import { gardenShrineNarrativeDefinition } from '../content/shrine-story.js';
 import {
   gardenGraphs,
   gardenMaps,
@@ -49,7 +51,12 @@ export interface GardenState {
   readonly lastAnchorId: AnchorId | null;
   readonly walk: GardenWalk | null;
   readonly lastInteractionTarget: GardenTargetId | null;
+  readonly interactionNotice: 'shrine-locked' | 'read-shrine-clues' | null;
   readonly narrative: NarrativeState;
+  readonly shrineNarrative: NarrativeState | null;
+  readonly puzzleProgress: number;
+  readonly puzzleFeedback: 'retry' | null;
+  readonly puzzleAttemptId: number;
   readonly gameplay: GameplayState;
 }
 
@@ -60,6 +67,7 @@ export type GardenCommand =
       readonly mapId: GardenMapId;
       readonly anchorId: AnchorId;
       readonly narrative: unknown;
+      readonly shrineNarrative?: unknown;
       readonly gameplay: unknown;
     }
   | { readonly type: 'MOVE_TO'; readonly targetId: GardenTargetId }
@@ -67,6 +75,8 @@ export type GardenCommand =
   | { readonly type: 'INTERACT'; readonly targetId: GardenTargetId }
   | { readonly type: 'DIALOGUE_CHOICE'; readonly choiceId: string }
   | { readonly type: 'DIALOGUE_EXIT' }
+  | { readonly type: 'SHRINE_PUZZLE_CHOICE'; readonly symbol: string; readonly attemptId: number }
+  | { readonly type: 'SHRINE_PUZZLE_EXIT' }
   | {
       readonly type: 'BATTLE_ACTION';
       readonly playthroughId: string;
@@ -81,6 +91,7 @@ export type GardenCommand =
 
 export interface GardenRuntime extends GameRuntime<GardenState, GardenCommand> {
   readonly compiledNarrative: ReturnType<typeof compileNarrative>;
+  readonly compiledShrineNarrative: ReturnType<typeof compileNarrative>;
   readonly compiledGameplay: ReturnType<typeof compileGameplay>;
 }
 
@@ -110,6 +121,7 @@ type NarrativeIntent =
   | { readonly type: 'open-dialogue'; readonly dialogueId: string }
   | { readonly type: 'choose'; readonly choiceId: string }
   | { readonly type: 'exit-dialogue' }
+  | { readonly type: 'close-dialogue' }
   | { readonly type: 'advance' }
   | { readonly type: 'finish' }
   | { readonly type: 'trigger'; readonly triggerId: string };
@@ -197,6 +209,7 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
   const compiledNarrative = compileNarrativeDefinition(
     options.definition ?? gardenNarrativeDefinition,
   );
+  const compiledShrineNarrative = compileNarrativeDefinition(gardenShrineNarrativeDefinition);
   const compiledGameplay = compileGameplayDefinition();
   let generatedPlaythrough = 0;
   let generatedRoute = 0;
@@ -212,7 +225,12 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
       lastAnchorId: null,
       walk: null,
       lastInteractionTarget: null,
+      interactionNotice: null,
       narrative: createNarrativeState(compiledNarrative, playthroughId),
+      shrineNarrative: null,
+      puzzleProgress: 0,
+      puzzleFeedback: null,
+      puzzleAttemptId: 0,
       gameplay: createGameplayState(compiledGameplay, playthroughId),
     };
   };
@@ -226,10 +244,22 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
           return state;
         const narrative = decodeNarrativeState(compiledNarrative, command.narrative);
         const gameplay = decodeGameplayState(compiledGameplay, command.gameplay);
+        const shrineNarrative = command.shrineNarrative
+          ? decodeNarrativeState(compiledShrineNarrative, command.shrineNarrative)
+          : null;
         if (
           !narrative.ok ||
           !gameplay.ok ||
-          narrative.state.playthroughId !== gameplay.state.playthroughId
+          (shrineNarrative !== null && !shrineNarrative.ok) ||
+          narrative.state.playthroughId !== gameplay.state.playthroughId ||
+          (shrineNarrative?.ok &&
+            (shrineNarrative.state.playthroughId !== gameplay.state.playthroughId ||
+              !hasChapterOneOutcome(narrative.state) ||
+              !isShrineStateConsistent(shrineNarrative.state, gameplay.state))) ||
+          (!shrineNarrative?.ok &&
+            gameplay.state.appliedRewardIds.includes('shrine-restoration')) ||
+          (command.mapId === 'forgotten-shrine' &&
+            (!shrineNarrative?.ok || !hasChapterOneOutcome(narrative.state)))
         )
           return state;
         return {
@@ -240,7 +270,12 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
           lastAnchorId: null,
           walk: null,
           lastInteractionTarget: null,
+          interactionNotice: null,
           narrative: narrative.state,
+          shrineNarrative: shrineNarrative?.ok ? shrineNarrative.state : null,
+          puzzleProgress: 0,
+          puzzleFeedback: null,
+          puzzleAttemptId: state.puzzleAttemptId + 1,
           gameplay: gameplay.state,
         };
       }
@@ -273,13 +308,36 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
       }
 
       if (command.type === 'DIALOGUE_EXIT') {
+        if (state.mapId === 'forgotten-shrine' && state.shrineNarrative) {
+          const closeAllowed =
+            getDialogueView(compiledShrineNarrative, state.shrineNarrative, 'fa')?.closeAllowed ??
+            false;
+          const narrative = applyNarrativeIntent(compiledShrineNarrative, state.shrineNarrative, {
+            type: closeAllowed ? 'close-dialogue' : 'exit-dialogue',
+          });
+          return narrative ? { ...state, shrineNarrative: narrative } : state;
+        }
         const narrative = applyNarrativeIntent(compiledNarrative, state.narrative, {
           type: 'exit-dialogue',
         });
         return narrative ? { ...state, narrative } : state;
       }
 
+      if (command.type === 'SHRINE_PUZZLE_EXIT')
+        return {
+          ...state,
+          puzzleProgress: 0,
+          puzzleFeedback: null,
+          lastInteractionTarget: null,
+          interactionNotice: null,
+          puzzleAttemptId: state.puzzleAttemptId + 1,
+        };
+
+      if (command.type === 'SHRINE_PUZZLE_CHOICE')
+        return chooseShrinePuzzle(compiledShrineNarrative, compiledGameplay, state, command);
+
       if (command.type === 'DIALOGUE_CHOICE') {
+        if (state.mapId === 'forgotten-shrine' && state.shrineNarrative) return state;
         const chosen = applyNarrativeIntent(compiledNarrative, state.narrative, {
           type: 'choose',
           choiceId: command.choiceId,
@@ -321,7 +379,11 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
         return narrative ? { ...state, narrative } : state;
       }
 
-      if (state.narrative.activeDialogue) return state;
+      if (
+        state.narrative.activeDialogue ||
+        (state.mapId === 'forgotten-shrine' && state.shrineNarrative?.activeDialogue)
+      )
+        return state;
 
       if (command.type === 'MOVE_TO') {
         const target = getGardenTarget(command.targetId);
@@ -333,6 +395,7 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
           ...state,
           walk: { routeId: `route-${generatedRoute}`, path, nextIndex: 1 },
           lastInteractionTarget: null,
+          interactionNotice: null,
         };
       }
 
@@ -359,6 +422,136 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
           target.anchorId !== state.anchorId
         ) {
           return state;
+        }
+
+        if (target.id === 'shrine-gate') {
+          if (!hasChapterOneOutcome(state.narrative))
+            return {
+              ...state,
+              interactionNotice: 'shrine-locked',
+              lastInteractionTarget: target.id,
+            };
+          const playthroughId = state.narrative.playthroughId;
+          let shrineNarrative =
+            state.shrineNarrative ?? createNarrativeState(compiledShrineNarrative, playthroughId);
+          if (shrineNarrative.playthroughId !== playthroughId) return state;
+          const firstEntry = state.shrineNarrative === null;
+          if (firstEntry) {
+            const begun = applyNarrativeIntent(compiledShrineNarrative, shrineNarrative, {
+              type: 'trigger',
+              triggerId: 'begin-forgotten-spring-quest',
+            });
+            if (!begun) return state;
+            shrineNarrative = begun;
+          }
+          const opened = firstEntry
+            ? applyNarrativeIntent(compiledShrineNarrative, shrineNarrative, {
+                type: 'open-dialogue',
+                dialogueId:
+                  state.narrative.endingId === 'ending-garden'
+                    ? 'shrine-introduction'
+                    : 'shrine-introduction-lantern',
+              })
+            : shrineNarrative;
+          if (!opened) return state;
+          return {
+            ...state,
+            mapId: 'forgotten-shrine',
+            anchorId: gardenMaps['forgotten-shrine'].spawnAnchorId,
+            lastAnchorId: null,
+            walk: null,
+            lastInteractionTarget: null,
+            interactionNotice: null,
+            shrineNarrative: opened,
+            puzzleProgress: 0,
+            puzzleFeedback: null,
+            puzzleAttemptId: state.puzzleAttemptId + 1,
+          };
+        }
+
+        if (
+          state.mapId === 'forgotten-shrine' &&
+          target.id === 'shrine-return-gate' &&
+          state.shrineNarrative
+        ) {
+          const gardenGate = getGardenTarget('shrine-gate');
+          if (!gardenGate) return state;
+          return {
+            ...state,
+            mapId: 'garden',
+            anchorId: gardenGate.anchorId,
+            lastAnchorId: null,
+            lastInteractionTarget: null,
+            walk: null,
+            puzzleProgress: 0,
+            puzzleFeedback: null,
+            interactionNotice: null,
+            puzzleAttemptId: state.puzzleAttemptId + 1,
+          };
+        }
+
+        if (state.mapId === 'forgotten-shrine' && state.shrineNarrative) {
+          const shrineDialogues: Partial<Record<GardenTargetId, string>> = {
+            'shrine-keeper': 'shrine-keeper',
+            'water-inscription': 'water-inscription',
+            'light-inscription': 'light-inscription',
+            'growth-inscription': 'growth-inscription',
+          };
+          const dialogueId = shrineDialogues[target.id];
+          if (dialogueId) {
+            const triggerIds: Partial<Record<GardenTargetId, string>> = {
+              'water-inscription': 'record-water-inscription',
+              'light-inscription': 'record-light-inscription',
+              'growth-inscription': 'record-growth-inscription',
+            };
+            const triggerId = triggerIds[target.id];
+            let shrineNarrative = state.shrineNarrative;
+            if (triggerId) {
+              const factName = triggerId.replace('record-', '').replace('-inscription', '');
+              const found = getFact(shrineNarrative, `${factName}-clue-found`) === true;
+              if (!found) {
+                const recorded = applyNarrativeIntent(compiledShrineNarrative, shrineNarrative, {
+                  type: 'trigger',
+                  triggerId,
+                });
+                if (!recorded) return state;
+                shrineNarrative = recorded;
+              }
+            }
+            const opened = applyNarrativeIntent(compiledShrineNarrative, shrineNarrative, {
+              type: 'open-dialogue',
+              dialogueId,
+            });
+            return opened
+              ? {
+                  ...state,
+                  shrineNarrative: opened,
+                  lastInteractionTarget: target.id,
+                  interactionNotice: null,
+                }
+              : state;
+          }
+
+          if (target.id === 'spring-mechanism') {
+            const allClues = ['water', 'light', 'growth'].every(
+              (clue) => getFact(state.shrineNarrative!, `${clue}-clue-found`) === true,
+            );
+            return allClues
+              ? {
+                  ...state,
+                  puzzleProgress: 0,
+                  puzzleFeedback: null,
+                  puzzleAttemptId: state.puzzleAttemptId + 1,
+                  lastInteractionTarget: target.id,
+                  interactionNotice: null,
+                }
+              : {
+                  ...state,
+                  lastInteractionTarget: target.id,
+                  puzzleFeedback: null,
+                  interactionNotice: 'read-shrine-clues',
+                };
+          }
         }
 
         const transition = mapTransitions.find(
@@ -492,14 +685,104 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
           return narrative ? { ...state, narrative, lastInteractionTarget: target.id } : state;
         }
 
-        return { ...state, lastInteractionTarget: target.id };
+        return { ...state, lastInteractionTarget: target.id, interactionNotice: null };
       }
 
       return state;
     },
   });
 
-  return Object.assign(runtime, { compiledNarrative, compiledGameplay });
+  return Object.assign(runtime, { compiledNarrative, compiledShrineNarrative, compiledGameplay });
+}
+
+function chooseShrinePuzzle(
+  compiledNarrative: ReturnType<typeof compileNarrative>,
+  compiledGameplay: ReturnType<typeof compileGameplay>,
+  state: GardenState,
+  command: Extract<GardenCommand, { type: 'SHRINE_PUZZLE_CHOICE' }>,
+): GardenState {
+  const mechanism = getGardenTarget('spring-mechanism');
+  const narrative = state.shrineNarrative;
+  const allClues = narrative
+    ? ['water', 'light', 'growth'].every(
+        (clue) => getFact(narrative, `${clue}-clue-found`) === true,
+      )
+    : false;
+  if (
+    state.mapId !== 'forgotten-shrine' ||
+    !mechanism ||
+    state.anchorId !== mechanism.anchorId ||
+    state.lastInteractionTarget !== 'spring-mechanism' ||
+    !narrative ||
+    !allClues ||
+    narrative.endingId ||
+    command.attemptId !== state.puzzleAttemptId ||
+    !['water', 'light', 'growth'].includes(command.symbol)
+  )
+    return state;
+
+  const sequence = ['water', 'light', 'growth'];
+  if (command.symbol !== sequence[state.puzzleProgress])
+    return {
+      ...state,
+      puzzleProgress: 0,
+      puzzleFeedback: 'retry',
+      puzzleAttemptId: state.puzzleAttemptId + 1,
+    };
+
+  const nextProgress = state.puzzleProgress + 1;
+  if (nextProgress < sequence.length)
+    return {
+      ...state,
+      puzzleProgress: nextProgress,
+      puzzleFeedback: null,
+      puzzleAttemptId: state.puzzleAttemptId + 1,
+    };
+
+  const restored = applyNarrativeIntent(compiledNarrative, narrative, {
+    type: 'trigger',
+    triggerId: 'restore-forgotten-spring',
+  });
+  if (!restored) return state;
+  const opened = applyNarrativeIntent(compiledNarrative, restored, {
+    type: 'open-dialogue',
+    dialogueId: 'spring-restored',
+  });
+  if (!opened) return state;
+  const completed = applyNarrativeIntent(compiledNarrative, opened, { type: 'finish' });
+  if (!completed) return state;
+
+  const reward = applyGameplayGrant(compiledGameplay, state.gameplay, {
+    playthroughId: state.gameplay.playthroughId,
+    expectedRevision: state.gameplay.revision,
+    rewardId: 'shrine-restoration',
+    experience: [{ characterId: 'garden-hero', amount: 12 }],
+  });
+  if (!reward.accepted) return state;
+
+  return {
+    ...state,
+    shrineNarrative: completed,
+    gameplay: reward.state,
+    puzzleProgress: sequence.length,
+    puzzleFeedback: null,
+    puzzleAttemptId: state.puzzleAttemptId + 1,
+  };
+}
+
+function hasChapterOneOutcome(narrative: NarrativeState): boolean {
+  return narrative.endingId === 'ending-garden' || narrative.endingId === 'ending-lantern';
+}
+
+function isShrineStateConsistent(narrative: NarrativeState, gameplay: GameplayState): boolean {
+  const restored = getFact(narrative, 'spring-restored') === true;
+  const hasReward = gameplay.appliedRewardIds.includes('shrine-restoration');
+  if (restored !== hasReward) return false;
+  if (!restored && narrative.endingId !== null) return false;
+  if (restored && narrative.quests['forgotten-spring-quest'] !== 'completed') return false;
+  if (restored !== (narrative.endingId === 'ending-spring-restored')) return false;
+  if (restored && (gameplay.characterProgress['garden-hero']?.experience ?? 0) < 36) return false;
+  return true;
 }
 
 function applyBattleAction(
@@ -573,5 +856,70 @@ export function getGardenProgress(runtime: GardenRuntime, state: GardenState) {
     level: getCharacterLevel(runtime.compiledGameplay, state.gameplay, 'garden-hero'),
     abilities: getUnlockedAbilityIds(runtime.compiledGameplay, state.gameplay, 'garden-hero'),
     attributes: getCharacterAttributes(runtime.compiledGameplay, state.gameplay, 'garden-hero'),
+  };
+}
+
+export interface GardenChapterProgress {
+  readonly activeChapterId: 'chapter-garden-awakening' | 'chapter-forgotten-shrine';
+  readonly quest: {
+    readonly id: 'gardener-quest' | 'lantern-quest' | 'forgotten-spring-quest' | null;
+    readonly status: 'active' | 'completed' | 'failed' | 'cancelled' | null;
+  };
+  readonly completedChapters: readonly {
+    readonly chapterId: 'chapter-garden-awakening' | 'chapter-forgotten-shrine';
+    readonly outcomeId: 'ending-garden' | 'ending-lantern' | 'ending-spring-restored';
+  }[];
+  readonly unlockedChapterIds: readonly ('chapter-garden-awakening' | 'chapter-forgotten-shrine')[];
+  readonly nextChapterId: 'chapter-forgotten-shrine' | null;
+  readonly finalAdventureCompleted: boolean;
+}
+
+/** Derives durable chapter progression from the two terminal narrative contracts. */
+export function getGardenChapterProgress(state: GardenState): GardenChapterProgress {
+  const chapterOneOutcome = state.narrative.endingId;
+  const shrineOutcome = state.shrineNarrative?.endingId ?? null;
+  const completedChapters: GardenChapterProgress['completedChapters'][number][] = [];
+  if (chapterOneOutcome === 'ending-garden' || chapterOneOutcome === 'ending-lantern')
+    completedChapters.push({
+      chapterId: 'chapter-garden-awakening',
+      outcomeId: chapterOneOutcome,
+    });
+  if (shrineOutcome === 'ending-spring-restored')
+    completedChapters.push({
+      chapterId: 'chapter-forgotten-shrine',
+      outcomeId: shrineOutcome,
+    });
+
+  const storyPath = getFact(state.narrative, 'story-path');
+  const chapterOneQuestId: 'gardener-quest' | 'lantern-quest' | null =
+    storyPath === 'gardener' ? 'gardener-quest' : storyPath === 'lantern' ? 'lantern-quest' : null;
+  const activeChapterId =
+    state.mapId === 'forgotten-shrine' ? 'chapter-forgotten-shrine' : 'chapter-garden-awakening';
+  const quest =
+    activeChapterId === 'chapter-forgotten-shrine'
+      ? {
+          id: state.shrineNarrative ? ('forgotten-spring-quest' as const) : null,
+          status: (state.shrineNarrative?.quests['forgotten-spring-quest'] ?? null) as
+            'active' | 'completed' | 'failed' | 'cancelled' | null,
+        }
+      : {
+          id: chapterOneQuestId,
+          status: chapterOneQuestId ? (state.narrative.quests[chapterOneQuestId] ?? null) : null,
+        };
+  const unlockedChapterIds: GardenChapterProgress['unlockedChapterIds'][number][] = [
+    'chapter-garden-awakening',
+  ];
+  if (hasChapterOneOutcome(state.narrative)) unlockedChapterIds.push('chapter-forgotten-shrine');
+
+  return {
+    activeChapterId,
+    quest,
+    completedChapters,
+    unlockedChapterIds,
+    nextChapterId:
+      hasChapterOneOutcome(state.narrative) && !state.shrineNarrative
+        ? 'chapter-forgotten-shrine'
+        : null,
+    finalAdventureCompleted: false,
   };
 }

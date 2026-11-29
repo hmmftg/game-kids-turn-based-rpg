@@ -11,7 +11,7 @@ portfolio.
 
 | Consumer or fixture                 | Role                                               | Acceptance it retains                                                                                                                                                                                                                                                                                       |
 | ----------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `examples/garden-adventure/`        | Flagship integration game                          | Core, narrative, gameplay, and Three package composition; both story outcomes; connected maps; inventory, progression, tactical combat, compatible saves; Garden-owned static/rigged GLB mapping, animation states, ending cinematics, fallback, RTL, and accessibility.                                    |
+| `examples/garden-adventure/`        | Flagship integration game                          | Core, narrative, gameplay, and Three package composition; both original outcomes plus the Forgotten Shrine chapter; three connected maps; inventory, progression, tactical combat, v1/v2-to-v3 compatible saves; Garden-owned models, animation, cinematics, fallbacks, Persian RTL, and accessibility.     |
 | Root Mahalle app                    | Independent first-party product                    | Child interaction contract, Persian RTL, IndexedDB profile lifecycle, migration, PWA/offline behavior, and its own optional-package integration. It is not folded into Garden.                                                                                                                              |
 | `examples/hello-world/`             | Minimal consumer fixture                           | Core package root, runtime and persistence adapter without narrative/gameplay or the root app bundle.                                                                                                                                                                                                       |
 | Generated narrative-only project    | Package fixture                                    | Narrative consumer builds from installed tarballs while omitting gameplay.                                                                                                                                                                                                                                  |
@@ -61,6 +61,16 @@ The standalone Garden asset-check, asset-test, and release-check commands build
 resolver, and compare declared model bindings and map-instance budgets against
 Garden's actual map and target definitions. The `:prepared` variants are for
 root workflows that have already built the framework once.
+
+Garden's browser acceptance preserves both original Chapter 1 endings and
+continues either route into Chapter 2. The Shrine regressions cover the locked
+and unlocked entrance, Persian dialogue and clue discovery, retryable symbol
+order, one-time experience reward, persistent waterway, cinematic cancellation
+and skip, mobile portrait layout, and reload of a completed Shrine save. Save
+tests use the actual v1 and v2 envelope shapes, preserve active encounters and
+legacy outcome rewards, and reject impossible map, unlock, and completion
+combinations. The release check remains an independent Phase 8 gate and can
+report missing per-hash approval without blocking Phase 7 content development.
 
 ## Asset preparation and private pilot
 

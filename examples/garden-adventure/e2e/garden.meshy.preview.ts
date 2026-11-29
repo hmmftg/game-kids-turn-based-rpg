@@ -54,7 +54,7 @@ const frameTimingSamples: {
 const resourceSamples: {
   readonly label: string;
   readonly sample: {
-    readonly mapId: 'village' | 'garden';
+    readonly mapId: 'village' | 'garden' | 'forgotten-shrine';
     readonly sceneGeneration: number;
     readonly activeAnchor: string;
     readonly pageViewport: { readonly width: number; readonly height: number };
@@ -112,7 +112,7 @@ async function capture(
   if (includeInterface) {
     await page.screenshot({ path, animations: 'disabled' });
   } else {
-    await page.getByTestId(/scene-(village|garden)/).screenshot({
+    await page.getByTestId(/scene-(village|garden|forgotten-shrine)/).screenshot({
       path,
       animations: 'disabled',
     });
@@ -145,7 +145,7 @@ async function captureGardenCanvas(
   });
 }
 
-async function waitForScene(page: Page, mapId: 'village' | 'garden') {
+async function waitForScene(page: Page, mapId: 'village' | 'garden' | 'forgotten-shrine') {
   await expect(page.getByTestId(`scene-${mapId}`)).toBeVisible();
   await expect(page.getByTestId('garden-canvas')).toBeVisible();
   await expect
@@ -228,10 +228,38 @@ async function measureBoundedWalk(page: Page, targetId: string, label: string) {
   return sample;
 }
 
+async function waitForStableRendererResources(page: Page) {
+  let previous: readonly [number, number] | null = null;
+  let stableReads = 0;
+  await expect
+    .poll(
+      async () => {
+        const current = await page.evaluate(() => {
+          const probe = (
+            window as unknown as {
+              __gardenRendererResourceProbe?: { sample: () => RendererResourceSnapshot };
+            }
+          ).__gardenRendererResourceProbe;
+          const sample = probe?.sample();
+          return sample ? ([sample.geometryCount, sample.textureCount] as const) : null;
+        });
+        if (current && previous && current[0] === previous[0] && current[1] === previous[1]) {
+          stableReads += 1;
+        } else {
+          stableReads = 0;
+        }
+        previous = current;
+        return stableReads;
+      },
+      { intervals: [100, 200, 300], timeout: 10_000 },
+    )
+    .toBeGreaterThanOrEqual(3);
+}
+
 async function sampleRendererResources(
   page: Page,
   label: string,
-  expectedMapId: 'village' | 'garden',
+  expectedMapId: 'village' | 'garden' | 'forgotten-shrine',
 ): Promise<RendererResourceSnapshot> {
   const snapshot = await page.evaluate(() => {
     const probe = (
@@ -318,7 +346,7 @@ async function writeScreenshotProvenance() {
   );
 }
 
-test('renders original Meshy models in Garden and preserves quest and encounter flows', async ({
+test('renders original Meshy models across both chapters and preserves encounter flows', async ({
   page,
 }) => {
   const pageErrors: string[] = [];
@@ -344,12 +372,8 @@ test('renders original Meshy models in Garden and preserves quest and encounter 
   await interact(page, 'garden-gate');
   await waitForScene(page, 'garden');
   await waitForRenderedAsset(page, 'meshy-garden-guardian');
-  await waitForRenderedAsset(page, 'meshy-garden-shrine');
   const firstGardenResources = await sampleRendererResources(page, 'garden-first-entry', 'garden');
-  await capture(page, 'garden-meshy-shrine.png', '1440x900', [
-    'meshy-garden-guardian',
-    'meshy-garden-shrine',
-  ]);
+  await capture(page, 'garden-meshy-guardian-map.png', '1440x900', ['meshy-garden-guardian']);
 
   await interact(page, 'village-gate');
   await waitForScene(page, 'village');
@@ -359,7 +383,6 @@ test('renders original Meshy models in Garden and preserves quest and encounter 
   await interact(page, 'garden-gate');
   await waitForScene(page, 'garden');
   await waitForRenderedAsset(page, 'meshy-garden-guardian');
-  await waitForRenderedAsset(page, 'meshy-garden-shrine');
   const secondGardenResources = await sampleRendererResources(
     page,
     'garden-repeat-entry',
@@ -384,28 +407,63 @@ test('renders original Meshy models in Garden and preserves quest and encounter 
     .toBe(true);
   const treeStatus = await waitForRenderedAsset(page, 'meshy-garden-blossom-tree');
   expect(treeStatus.rendered).toBe(true);
-  await capture(page, 'garden-meshy-restored-tree.png', '1440x900', [
-    'meshy-garden-blossom-tree',
+  await capture(page, 'garden-meshy-restored-tree.png', '1440x900', ['meshy-garden-blossom-tree']);
+
+  await interact(page, 'shrine-gate');
+  await waitForScene(page, 'forgotten-shrine');
+  await page.getByTestId('dialogue-exit').click();
+  const shrineStatus = await waitForRenderedAsset(page, 'meshy-garden-shrine');
+  expect(shrineStatus.rendered).toBe(true);
+  await waitForStableRendererResources(page);
+  await sampleRendererResources(page, 'forgotten-shrine-first-entry', 'forgotten-shrine');
+  await capture(page, 'garden-meshy-forgotten-shrine.png', '1440x900', ['meshy-garden-shrine']);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await waitForScene(page, 'forgotten-shrine');
+  await capture(page, 'garden-meshy-shrine-mobile-portrait.png', '390x844', [
     'meshy-garden-shrine',
   ]);
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await interact(page, 'shrine-return-gate');
   await waitForScene(page, 'garden');
-  await capture(page, 'garden-meshy-mobile-portrait.png', '390x844', [
-    'meshy-garden-blossom-tree',
-    'meshy-garden-shrine',
-  ]);
+  await interact(page, 'shrine-gate');
+  await waitForScene(page, 'forgotten-shrine');
+  await waitForRenderedAsset(page, 'meshy-garden-shrine');
+  await waitForStableRendererResources(page);
+  const secondShrineResources = await sampleRendererResources(
+    page,
+    'forgotten-shrine-repeat-entry',
+    'forgotten-shrine',
+  );
+  await interact(page, 'shrine-return-gate');
+  await waitForScene(page, 'garden');
+  await interact(page, 'shrine-gate');
+  await waitForScene(page, 'forgotten-shrine');
+  await waitForRenderedAsset(page, 'meshy-garden-shrine');
+  await waitForStableRendererResources(page);
+  const thirdShrineResources = await sampleRendererResources(
+    page,
+    'forgotten-shrine-stability-entry',
+    'forgotten-shrine',
+  );
+  expect(thirdShrineResources.geometryCount).toBe(secondShrineResources.geometryCount);
+  expect(thirdShrineResources.textureCount).toBe(secondShrineResources.textureCount);
 
   await page.reload();
   await expect(page.getByTestId('garden-continue')).toBeVisible();
   await page.getByTestId('garden-continue').click();
-  await waitForScene(page, 'garden');
+  await waitForScene(page, 'forgotten-shrine');
+  await waitForRenderedAsset(page, 'meshy-garden-shrine');
   await expect
     .poll(() =>
-      page.evaluate(() => window.__gardenProbe?.renderedConsequences.includes('grown-tree')),
+      page.evaluate(() => {
+        const save = JSON.parse(
+          localStorage.getItem('waypoint-rpg:garden-adventure:save') ?? 'null',
+        );
+        return save?.chapterNarratives?.['chapter-garden-awakening']?.facts?.['tree-grown'];
+      }),
     )
     .toBe(true);
-  await waitForRenderedAsset(page, 'meshy-garden-blossom-tree');
   expect(pageErrors).toEqual([]);
   await writeScreenshotProvenance();
 });
@@ -452,6 +510,16 @@ test('captures the original procedural village without selecting Meshy pilot mod
   page,
 }) => {
   await startWithEmptySave(page);
+  const meshyPage = await page.context().newPage();
+  await startWithEmptySave(meshyPage);
+  await meshyPage.goto('/?assets=meshy');
+  await meshyPage.getByTestId('garden-start').click();
+  await waitForScene(meshyPage, 'village');
+  await waitForRenderedAsset(meshyPage, 'meshy-garden-fountain');
+  await waitForRenderedAsset(meshyPage, 'meshy-garden-sage');
+  const meshyResources = await sampleRendererResources(meshyPage, 'village-initial', 'village');
+  await meshyPage.close();
+
   const privateAssetRequests: string[] = [];
   page.on('request', (request) => {
     if (request.url().includes('/__meshy/pilot/')) privateAssetRequests.push(request.url());
@@ -467,11 +535,9 @@ test('captures the original procedural village without selecting Meshy pilot mod
   expect(privateAssetRequests).toEqual([]);
   const proceduralResources = await sampleRendererResources(page, 'village-procedural', 'village');
   expect(proceduralResources.activeAnchor).toBe('village-square');
-  const meshyResources = resourceSamples.find((entry) => entry.label === 'village-initial')?.sample;
-  expect(meshyResources, 'The enhanced village sample must be measured first.').toBeDefined();
-  expect(proceduralResources.pageViewport).toEqual(meshyResources?.pageViewport);
-  expect(proceduralResources.canvasViewport).toEqual(meshyResources?.canvasViewport);
-  expect(proceduralResources.activeAnchor).toBe(meshyResources?.activeAnchor);
+  expect(proceduralResources.pageViewport).toEqual(meshyResources.pageViewport);
+  expect(proceduralResources.canvasViewport).toEqual(meshyResources.canvasViewport);
+  expect(proceduralResources.activeAnchor).toBe(meshyResources.activeAnchor);
   await capture(page, 'garden-procedural-village.png', '1440x900');
   await writeScreenshotProvenance();
 });

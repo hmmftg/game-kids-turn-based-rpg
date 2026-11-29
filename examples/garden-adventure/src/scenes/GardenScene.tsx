@@ -22,7 +22,7 @@ import {
 import { GARDEN_MODEL_TARGET_KIND } from '../models/model-binding-validation.js';
 import { GardenEndingCinematic } from '../presentation/GardenEndingCinematic.js';
 import type { GardenEndingId } from '../presentation/ending-cinematic.js';
-import { sceneForMap } from './registry.js';
+import { GARDEN_SCENE_OBJECT_IDS, sceneForMap } from './registry.js';
 import {
   currentGardenProbe,
   type GardenRendererResourceProbe,
@@ -39,6 +39,7 @@ interface GardenSceneProps {
     readonly endingId: GardenEndingId;
     readonly requestId: string;
   } | null;
+  readonly cinematicSkipRequestId: string | null;
   readonly cinematicActions: Readonly<Record<string, SemanticAction>>;
   readonly onCinematicEvent: (event: TimelineEvent) => void;
   readonly onCinematicComplete: (requestId: string) => void;
@@ -51,6 +52,7 @@ export function GardenScene({
   onTargetPress,
   onSceneReady,
   cinematicRequest,
+  cinematicSkipRequestId,
   cinematicActions,
   onCinematicEvent,
   onCinematicComplete,
@@ -60,6 +62,10 @@ export function GardenScene({
   const targets = gardenTargets.filter((target) => target.mapId === state.mapId);
   const treeGrown = getFact(state.narrative, 'tree-grown') === true;
   const lanternLit = getFact(state.narrative, 'lantern-lit') === true;
+  const springRestored =
+    state.shrineNarrative !== null && getFact(state.shrineNarrative, 'spring-restored') === true;
+  const cinematicMap =
+    cinematicRequest?.endingId === 'ending-spring-restored' ? 'forgotten-shrine' : 'garden';
   const guardianAction =
     cinematicActions.guardian ??
     (lanternLit ? 'interact' : state.gameplay.encounter?.outcome === null ? 'combat' : 'idle');
@@ -67,11 +73,12 @@ export function GardenScene({
   return (
     <group name={`garden-scene-${state.mapId}`}>
       <SceneCamera mapId={state.mapId} anchorId={state.anchorId} />
-      {cinematicRequest && state.mapId === 'garden' ? (
+      {cinematicRequest && state.mapId === cinematicMap ? (
         <GardenEndingCinematic
           key={cinematicRequest.requestId}
           endingId={cinematicRequest.endingId}
           requestId={cinematicRequest.requestId}
+          skipRequested={cinematicSkipRequestId === cinematicRequest.requestId}
           onEvent={onCinematicEvent}
           onComplete={onCinematicComplete}
         />
@@ -87,23 +94,50 @@ export function GardenScene({
         playthroughId={state.narrative.playthroughId}
         treeGrown={treeGrown}
         lanternLit={lanternLit}
+        springRestored={springRestored}
         onSceneReady={onSceneReady}
       />
-      <color attach="background" args={[state.mapId === 'village' ? '#c7e2cf' : '#a9c8aa']} />
-      <ambientLight intensity={1.7} />
-      <directionalLight position={[4, 12, 7]} intensity={2.2} />
+      <color
+        attach="background"
+        args={[
+          state.mapId === 'village'
+            ? '#c7e2cf'
+            : state.mapId === 'forgotten-shrine'
+              ? '#d9c6a2'
+              : '#a9c8aa',
+        ]}
+      />
+      <ambientLight intensity={state.mapId === 'forgotten-shrine' ? 1.35 : 1.7} />
+      <directionalLight
+        position={[4, 12, 7]}
+        intensity={state.mapId === 'forgotten-shrine' ? 1.8 : 2.2}
+        color={state.mapId === 'forgotten-shrine' ? '#ffe2b3' : '#ffffff'}
+      />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.12, 0]} receiveShadow>
         <planeGeometry args={[17, 15]} />
-        <meshStandardMaterial color={state.mapId === 'village' ? '#819c69' : '#71875f'} />
+        <meshStandardMaterial
+          color={
+            state.mapId === 'village'
+              ? '#819c69'
+              : state.mapId === 'forgotten-shrine'
+                ? '#ba9b6e'
+                : '#71875f'
+          }
+        />
       </mesh>
       <Pathway mapId={state.mapId} />
-      <LandmarkDecorations mapId={state.mapId} treeGrown={treeGrown} />
+      <LandmarkDecorations
+        mapId={state.mapId}
+        treeGrown={treeGrown}
+        springRestored={springRestored}
+      />
       {targets.map((target) => (
         <WorldTarget
           key={target.id}
           target={target}
           onPress={onTargetPress}
           lanternLit={lanternLit}
+          springRestored={springRestored}
           guardianAction={guardianAction}
         />
       ))}
@@ -175,6 +209,7 @@ function SceneProbe({
   playthroughId,
   treeGrown,
   lanternLit,
+  springRestored,
   onSceneReady,
 }: {
   readonly mapId: GardenMapId;
@@ -185,6 +220,7 @@ function SceneProbe({
   readonly playthroughId: string;
   readonly treeGrown: boolean;
   readonly lanternLit: boolean;
+  readonly springRestored: boolean;
   readonly onSceneReady: GardenSceneProps['onSceneReady'];
 }) {
   const { camera, scene, gl, invalidate, size } = useThree();
@@ -235,11 +271,14 @@ function SceneProbe({
         existingProbe?.playthroughId === playthroughId ? existingProbe.arrivalReports : [],
       targetPoints,
       renderedConsequences: [
-        ...(treeGrown && scene.getObjectByName('garden-grown-tree')?.visible
+        ...(treeGrown && scene.getObjectByName(GARDEN_SCENE_OBJECT_IDS.grownTree)?.visible
           ? ['grown-tree' as const]
           : []),
-        ...(lanternLit && scene.getObjectByName('lantern-warm-light')?.visible
+        ...(lanternLit && scene.getObjectByName(GARDEN_SCENE_OBJECT_IDS.litLantern)?.visible
           ? ['lit-lantern' as const]
+          : []),
+        ...(springRestored && scene.getObjectByName(GARDEN_SCENE_OBJECT_IDS.restoredSpring)?.visible
+          ? ['restored-spring' as const]
           : []),
       ],
     };
@@ -264,6 +303,7 @@ function SceneProbe({
     scene,
     size.height,
     size.width,
+    springRestored,
     treeGrown,
     walk?.routeId,
     walk?.nextIndex,
@@ -400,17 +440,25 @@ function SceneProbe({
 }
 
 function Pathway({ mapId }: { readonly mapId: GardenMapId }) {
-  const stoneColor = mapId === 'village' ? '#c6b58c' : '#b8bb98';
+  const stoneColor =
+    mapId === 'forgotten-shrine' ? '#d7bd8e' : mapId === 'village' ? '#c6b58c' : '#b8bb98';
   const segments =
-    mapId === 'village'
+    mapId === 'forgotten-shrine'
       ? [
-          { position: [0, -0.04, 0.2] as const, rotation: 0, size: [1.5, 8] as const },
-          { position: [0, -0.04, -3.2] as const, rotation: Math.PI / 2, size: [1.5, 5] as const },
+          { position: [0, -0.035, 1.7] as const, rotation: 0, size: [2, 8] as const },
+          { position: [-2, -0.035, 0] as const, rotation: Math.PI / 2, size: [2, 5] as const },
+          { position: [2, -0.035, 0] as const, rotation: Math.PI / 2, size: [2, 5] as const },
+          { position: [0, -0.035, -3.8] as const, rotation: 0, size: [2, 4] as const },
         ]
-      : [
-          { position: [0, -0.04, 0.2] as const, rotation: 0, size: [1.5, 8] as const },
-          { position: [0, -0.04, -3.5] as const, rotation: Math.PI / 2, size: [1.5, 5] as const },
-        ];
+      : mapId === 'village'
+        ? [
+            { position: [0, -0.04, 0.2] as const, rotation: 0, size: [1.5, 8] as const },
+            { position: [0, -0.04, -3.2] as const, rotation: Math.PI / 2, size: [1.5, 5] as const },
+          ]
+        : [
+            { position: [0, -0.04, 0.2] as const, rotation: 0, size: [1.5, 8] as const },
+            { position: [0, -0.04, -3.5] as const, rotation: Math.PI / 2, size: [1.5, 5] as const },
+          ];
 
   return (
     <group>
@@ -431,9 +479,11 @@ function Pathway({ mapId }: { readonly mapId: GardenMapId }) {
 function LandmarkDecorations({
   mapId,
   treeGrown,
+  springRestored,
 }: {
   readonly mapId: GardenMapId;
   readonly treeGrown: boolean;
+  readonly springRestored: boolean;
 }) {
   if (mapId === 'village') {
     return (
@@ -444,6 +494,7 @@ function LandmarkDecorations({
       </group>
     );
   }
+  if (mapId === 'forgotten-shrine') return <ShrineCourtyard springRestored={springRestored} />;
   return (
     <group>
       <SimpleTree position={[-6.1, 0, -4.5]} leafColor="#547b46" />
@@ -451,11 +502,115 @@ function LandmarkDecorations({
       <SimpleTree position={[-6.1, 0, 3.3]} leafColor="#4a7446" />
       <SimpleTree position={[6.1, 0, 3.3]} leafColor="#718947" />
       {treeGrown ? <BlossomTree position={[-2.2, 0, -1.8]} /> : null}
-      <group position={[6, 0, -1.5]} name="garden-shrine">
+    </group>
+  );
+}
+
+function ShrineCourtyard({ springRestored }: { readonly springRestored: boolean }) {
+  return (
+    <group name="forgotten-shrine-courtyard">
+      <mesh position={[0, 0.12, -2]} castShadow>
+        <cylinderGeometry args={[3.2, 3.5, 0.24, 12]} />
+        <meshStandardMaterial color="#cfb27e" roughness={0.92} />
+      </mesh>
+      <group position={[0, 0, -2]}>
         <MeshyModelVisual modelKey="shrine">
           <ShrineFallback />
         </MeshyModelVisual>
       </group>
+      {[-6.2, 6.2].map((x) => (
+        <group key={x} position={[x, 0, -2]}>
+          <mesh position={[0, 1.1, 0]} castShadow>
+            <cylinderGeometry args={[0.35, 0.5, 2.2, 8]} />
+            <meshStandardMaterial color="#c5a578" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 2.2, 0]} castShadow>
+            <boxGeometry args={[1, 0.2, 0.9]} />
+            <meshStandardMaterial color="#49aaa5" roughness={0.78} />
+          </mesh>
+        </group>
+      ))}
+      {springRestored ? (
+        <group position={[0, 0, -5.8]} name={GARDEN_SCENE_OBJECT_IDS.restoredSpring}>
+          <mesh position={[0, 0.08, 2.1]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.8, 3.2]} />
+            <meshStandardMaterial color="#55bcc0" roughness={0.2} />
+          </mesh>
+          <mesh position={[0, 0.08, 7.2]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.65, 8.8]} />
+            <meshStandardMaterial color="#55bcc0" roughness={0.2} />
+          </mesh>
+          {[-1.6, 1.6].map((x) => (
+            <SimpleTree key={x} position={[x, 0, 2.4]} leafColor="#6b9f60" />
+          ))}
+        </group>
+      ) : null}
+      <mesh position={[-7.6, 0.8, 0]} castShadow>
+        <boxGeometry args={[0.3, 1.6, 14]} />
+        <meshStandardMaterial color="#b89569" roughness={0.9} />
+      </mesh>
+      <mesh position={[7.6, 0.8, 0]} castShadow>
+        <boxGeometry args={[0.3, 1.6, 14]} />
+        <meshStandardMaterial color="#b89569" roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
+function InscriptionModel({ targetId }: { readonly targetId: GardenTarget['id'] }) {
+  const isWater = targetId === 'water-inscription';
+  const isLight = targetId === 'light-inscription';
+  return (
+    <group>
+      <mesh position={[0, 0.6, 0]} castShadow>
+        <dodecahedronGeometry args={[0.62, 0]} />
+        <meshStandardMaterial color="#c6a77a" roughness={0.85} />
+      </mesh>
+      {isWater ? (
+        <group position={[0, 1.15, 0.44]}>
+          {[0, 0.22, 0.44].map((offset) => (
+            <mesh key={offset} position={[0, offset, 0]}>
+              <torusGeometry args={[0.24 + offset * 0.14, 0.035, 6, 16]} />
+              <meshStandardMaterial color="#3eabb6" />
+            </mesh>
+          ))}
+        </group>
+      ) : isLight ? (
+        <mesh position={[0, 1.45, 0.48]}>
+          <octahedronGeometry args={[0.38, 0]} />
+          <meshStandardMaterial color="#f3cf75" emissive="#b87b24" emissiveIntensity={0.2} />
+        </mesh>
+      ) : (
+        <group position={[0, 0.95, 0.42]}>
+          {[-0.25, 0, 0.25].map((x) => (
+            <mesh key={x} position={[x, 0.22, 0]} rotation={[0, 0, x * 1.2]}>
+              <coneGeometry args={[0.13, 0.55, 6]} />
+              <meshStandardMaterial color="#74a268" />
+            </mesh>
+          ))}
+        </group>
+      )}
+    </group>
+  );
+}
+
+function SpringMechanismModel({ restored }: { readonly restored: boolean }) {
+  return (
+    <group>
+      <mesh position={[0, 0.22, 0]} castShadow>
+        <cylinderGeometry args={[1.15, 1.35, 0.44, 16]} />
+        <meshStandardMaterial color="#b99467" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.47, 0]}>
+        <cylinderGeometry args={[0.92, 0.92, 0.08, 16]} />
+        <meshStandardMaterial color={restored ? '#4ebbc0' : '#8d806e'} roughness={0.28} />
+      </mesh>
+      {[0, 1, 2].map((index) => (
+        <mesh key={index} position={[index - 1, 0.67, 0]} rotation={[0, 0, index * 0.18]}>
+          <boxGeometry args={[0.12, 0.5, 0.12]} />
+          <meshStandardMaterial color={['#3eabb6', '#e7bf68', '#74a268'][index]!} roughness={0.8} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -562,11 +717,13 @@ function WorldTarget({
   target,
   onPress,
   lanternLit,
+  springRestored,
   guardianAction,
 }: {
   readonly target: GardenTarget;
   readonly onPress: GardenSceneProps['onTargetPress'];
   readonly lanternLit: boolean;
+  readonly springRestored: boolean;
   readonly guardianAction: SemanticAction;
 }) {
   const click = (event: { stopPropagation: () => void }) => {
@@ -578,8 +735,10 @@ function WorldTarget({
     <group position={target.position} name={`world-target-${target.id}`}>
       <TargetModel
         kind={target.kind}
+        targetId={target.id}
         mapId={target.mapId}
         lanternLit={lanternLit}
+        springRestored={springRestored}
         guardianAction={guardianAction}
       />
       <mesh position={[0, 0.9, 0]} onClick={click}>
@@ -592,13 +751,17 @@ function WorldTarget({
 
 function TargetModel({
   kind,
+  targetId,
   mapId,
   lanternLit,
+  springRestored,
   guardianAction,
 }: {
   readonly kind: GardenTarget['kind'];
+  readonly targetId: GardenTarget['id'];
   readonly mapId: GardenMapId;
   readonly lanternLit: boolean;
+  readonly springRestored: boolean;
   readonly guardianAction: SemanticAction;
 }) {
   if (kind === 'fountain')
@@ -616,7 +779,12 @@ function TargetModel({
         <NpcModel traveler />
       </MeshyModelVisual>
     );
-  if (kind === 'gate') return <GateModel />;
+  if (kind === 'gate')
+    return targetId === 'shrine-gate' || targetId === 'shrine-return-gate' ? (
+      <ShrineGateModel />
+    ) : (
+      <GateModel />
+    );
   if (kind === 'bed') return <PlantBedModel />;
   if (kind === 'stone') return <ClueStoneModel />;
   if (kind === 'guardian')
@@ -634,6 +802,9 @@ function TargetModel({
       </MeshyModelVisual>
     );
   if (kind === 'lantern') return <LanternModel lit={lanternLit} mapId={mapId} />;
+  if (kind === 'shrine-keeper') return <NpcModel traveler />;
+  if (kind === 'inscription') return <InscriptionModel targetId={targetId} />;
+  if (kind === 'mechanism') return <SpringMechanismModel restored={springRestored} />;
   return <BenchModel />;
 }
 
@@ -755,6 +926,42 @@ function GateModel() {
   );
 }
 
+function ShrineGateModel() {
+  return (
+    <group>
+      {[-1.05, 1.05].map((x) => (
+        <mesh key={x} position={[x, 1.2, 0]} castShadow>
+          <boxGeometry args={[0.42, 2.4, 0.48]} />
+          <meshStandardMaterial color="#c3a477" roughness={0.88} />
+        </mesh>
+      ))}
+      <mesh position={[0, 2.42, 0]} castShadow>
+        <boxGeometry args={[2.65, 0.42, 0.55]} />
+        <meshStandardMaterial color="#d4b687" roughness={0.86} />
+      </mesh>
+      <mesh position={[0, 2.12, 0.06]}>
+        <boxGeometry args={[1.42, 0.14, 0.62]} />
+        <meshStandardMaterial color="#46aaa6" roughness={0.62} />
+      </mesh>
+      <mesh position={[0, 1.24, -0.05]}>
+        <boxGeometry args={[1.35, 1.56, 0.1]} />
+        <meshStandardMaterial
+          color="#399b9d"
+          emissive="#174e53"
+          emissiveIntensity={0.12}
+          roughness={0.38}
+          transparent
+          opacity={0.72}
+        />
+      </mesh>
+      <mesh position={[0, 0.26, 0.24]}>
+        <boxGeometry args={[2.8, 0.22, 0.9]} />
+        <meshStandardMaterial color="#ad8c63" roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
 function PlantBedModel() {
   return (
     <group>
@@ -795,7 +1002,7 @@ function LanternModel({ lit, mapId }: { readonly lit: boolean; readonly mapId: G
       </group>
       {lit ? (
         <pointLight
-          name="lantern-warm-light"
+          name={GARDEN_SCENE_OBJECT_IDS.litLantern}
           position={[0, 2.45, 0]}
           color="#ffd875"
           intensity={2.4}
@@ -824,7 +1031,7 @@ function LanternModel({ lit, mapId }: { readonly lit: boolean; readonly mapId: G
 
 function BlossomTree({ position }: { readonly position: [number, number, number] }) {
   return (
-    <group position={position} name="garden-grown-tree">
+    <group position={position} name={GARDEN_SCENE_OBJECT_IDS.grownTree}>
       <MeshyModelVisual modelKey="blossomTree">
         <BlossomTreeFallback />
       </MeshyModelVisual>

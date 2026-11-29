@@ -26,11 +26,13 @@ interface CameraTrack {
 export function GardenEndingCinematic({
   endingId,
   requestId,
+  skipRequested,
   onEvent,
   onComplete,
 }: {
   readonly endingId: GardenEndingId;
   readonly requestId: string;
+  readonly skipRequested: boolean;
   readonly onEvent: (event: TimelineEvent) => void;
   readonly onComplete: (requestId: string) => void;
 }) {
@@ -76,6 +78,23 @@ export function GardenEndingCinematic({
       invalidate();
     };
   }, [camera, endingId, invalidate, requestId, timeline]);
+
+  useEffect(() => {
+    const activePlayer = player.current;
+    if (!skipRequested || !activePlayer || completed.current) return;
+    const activeExecution = executionId.current;
+    const events = activePlayer.skip(activeExecution);
+    for (const event of events) if (event.cue.kind === 'dialogue') callbacks.current.onEvent(event);
+    const snapshot = activePlayer.snapshot();
+    if (snapshot.status !== 'completed') return;
+    completed.current = true;
+    cameraTrack.current = null;
+    const original = originalCamera.current;
+    if (original) restoreCamera(camera, original);
+    reportCinematic(endingId, requestId, 'completed', camera.position.toArray());
+    callbacks.current.onComplete(requestId);
+    invalidate();
+  }, [camera, endingId, invalidate, requestId, skipRequested]);
 
   useFrame((state, deltaSeconds) => {
     const activePlayer = player.current;
