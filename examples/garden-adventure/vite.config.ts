@@ -10,6 +10,10 @@ const persianFontRoot = resolve(repositoryRoot, 'node_modules/vazirmatn');
 const frameworkPackageRoots = ['core', 'narrative', 'gameplay', 'three'].map((name) =>
   resolve(repositoryRoot, 'packages', name, 'dist'),
 );
+const sharedNavigationRoots = [
+  resolve(repositoryRoot, 'src', 'ui'),
+  resolve(repositoryRoot, 'src', 'content', 'fa'),
+];
 
 const plugins = [react()];
 const pilotDirectory = process.env['WAYPOINT_MESHY_PILOT_DIR'];
@@ -27,7 +31,10 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 4180,
-    fs: { strict: true, allow: [gardenRoot, persianFontRoot, ...frameworkPackageRoots] },
+    fs: {
+      strict: true,
+      allow: [gardenRoot, persianFontRoot, ...frameworkPackageRoots, ...sharedNavigationRoots],
+    },
   },
   preview: { host: '127.0.0.1', port: 4180 },
 });

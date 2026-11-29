@@ -34,6 +34,14 @@ jobs:
           # (not Secrets). Leave unset for a non-research build: the upload
           # button simply stays hidden and no CSP exception is emitted.
           VITE_RESEARCH_API_URL: ${{ vars.VITE_RESEARCH_API_URL }}
+      - name: Build Garden of Stories
+        run: npm run sample:garden:build
+      - name: Build Hello World consumer
+        run: npm run example:build
+      - name: Build Blood Leaf scene consumer
+        run: npm run example:scene-build
+      - name: Assemble games under their Pages routes
+        run: npm run pages:assemble
       - name: Keep diagnostic source maps out of the public Pages artifact
         run: find dist -type f -name '*.map' -delete
       - uses: actions/configure-pages@v5

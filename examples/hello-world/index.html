@@ -6,7 +6,9 @@
     <title>hello-world — framework example</title>
     <style>
       body {
+        box-sizing: border-box;
         margin: 0;
+        padding-block-start: var(--games-navigation-height, 72px);
         font-family: system-ui, sans-serif;
         background: #dff2d8;
         min-height: 100vh;
@@ -50,6 +52,7 @@
     </style>
   </head>
   <body>
+    <games-navigation current="hello-world" base="../"></games-navigation>
     <div class="scene" data-phase="idle">
       <div class="cheer" aria-hidden="true">🎉</div>
       <button class="prop" data-testid="prop" aria-label="fountain">⛲</button>

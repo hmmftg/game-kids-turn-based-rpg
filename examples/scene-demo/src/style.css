@@ -37,6 +37,7 @@ button:disabled {
   gap: 1rem;
   width: min(100% - 2rem, 70rem);
   margin: 1rem auto;
+  padding-block-start: var(--games-navigation-height, 72px);
 }
 
 .demo-header,

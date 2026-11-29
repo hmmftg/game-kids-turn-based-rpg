@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { isForbiddenDeployArtifact } from '../../scripts/deploy-artifacts.ts';
+import {
+  containsExamplePrecacheEntries,
+  isForbiddenDeployArtifact,
+} from '../../scripts/deploy-artifacts.ts';
 
 describe('isForbiddenDeployArtifact', () => {
   it.each([
@@ -26,4 +29,21 @@ describe('isForbiddenDeployArtifact', () => {
       expect(isForbiddenDeployArtifact(file)).toBe(false);
     },
   );
+});
+
+describe('containsExamplePrecacheEntries', () => {
+  it('ignores example route names in the navigation fallback denylist', () => {
+    const worker =
+      'precacheAndRoute([{url:"index.html"}],{});registerRoute({denylist:[/hello-world/]});';
+    expect(containsExamplePrecacheEntries(worker)).toBe(false);
+  });
+
+  it('detects example paths in the generated precache', () => {
+    const worker = 'precacheAndRoute([{url:"examples/hello-world/index.html"}],{});';
+    expect(containsExamplePrecacheEntries(worker)).toBe(true);
+  });
+
+  it('fails closed when no precache manifest can be read', () => {
+    expect(containsExamplePrecacheEntries('self.addEventListener("fetch", () => {});')).toBe(true);
+  });
 });

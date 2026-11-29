@@ -32,7 +32,9 @@
     "roadmap:sync": "node scripts/sync-framework-roadmap.mjs",
     "roadmap:check": "node scripts/sync-framework-roadmap.mjs --check",
     "pretest": "npm run framework:build",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:pages-assembly",
+    "test:pages-assembly": "node --test scripts/assemble-pages.test.mjs",
+    "pages:assemble": "node scripts/assemble-pages.mjs",
     "pretest:watch": "npm run framework:build",
     "test:watch": "vitest",
     "pretest:coverage": "npm run framework:build",
@@ -126,7 +128,7 @@
     "example:dev": "vite --config examples/hello-world/vite.config.ts",
     "test:e2e:chrome": "node scripts/run-e2e-system-chrome.mjs",
     "test:mahalle:migration": "node --experimental-strip-types scripts/mahalle-migration-contract.test.mjs",
-    "verify": "npm run format:check && npm run roadmap:check && npm run lint && npm run models:import:test && npm run creator:mahalle-catalog && npm run framework:check && npm run framework:build && npm run sample:garden:asset-check:prepared && npm run sample:garden:asset-test:prepared && npm run sample:garden:security:test && npm --ignore-scripts run framework:test:prepared && npm --ignore-scripts run framework:narrative-consumer:prepared && npm --ignore-scripts run sample:garden:test:prepared && npm --ignore-scripts run typecheck && npm --ignore-scripts run test && npm run test:mahalle:migration && npm --ignore-scripts run build && npm --ignore-scripts run sample:garden:build:prepared && npm --ignore-scripts run example:build && npm --ignore-scripts run example:scene-build"
+    "verify": "npm run format:check && npm run roadmap:check && npm run lint && npm run models:import:test && npm run creator:mahalle-catalog && npm run framework:check && npm run framework:build && npm run sample:garden:asset-check:prepared && npm run sample:garden:asset-test:prepared && npm run sample:garden:security:test && npm --ignore-scripts run framework:test:prepared && npm --ignore-scripts run framework:narrative-consumer:prepared && npm --ignore-scripts run sample:garden:test:prepared && npm --ignore-scripts run typecheck && npm --ignore-scripts run test && npm run test:mahalle:migration && npm --ignore-scripts run build && npm --ignore-scripts run sample:garden:build:prepared && npm --ignore-scripts run example:build && npm --ignore-scripts run example:scene-build && npm run pages:assemble"
   },
   "dependencies": {
     "@react-three/drei": "10.7.8",
