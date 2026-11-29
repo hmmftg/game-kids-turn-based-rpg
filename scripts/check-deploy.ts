@@ -11,7 +11,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { isForbiddenDeployArtifact } from './deploy-artifacts.ts';
+import { containsExamplePrecacheEntries, isForbiddenDeployArtifact } from './deploy-artifacts.ts';
 
 const DIST = join(process.cwd(), 'dist');
 const errors: string[] = [];
@@ -95,7 +95,7 @@ if (existsSync(swPath)) {
   // must never reach the game's bundle budget or precache manifest. Verified
   // against the built output, not the config.
   must(
-    !sw.includes('hello-world') && !sw.includes('examples/'),
+    !containsExamplePrecacheEntries(sw),
     'sw.js precache includes example assets — examples are not part of the app bundle',
   );
 

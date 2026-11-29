@@ -55,7 +55,10 @@ export default defineConfig(({ mode }) => ({
         // profiling path carries zero install cost for the ordinary PWA.
         globIgnores: ['**/perfProbe-*.js'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/offline\.html$/],
+        navigateFallbackDenylist: [
+          /^\/offline\.html$/,
+          /\/(?:garden|hello-world|blood-leaf)(?:\/|$)/,
+        ],
         cleanupOutdatedCaches: true,
         clientsClaim: false,
         skipWaiting: false,

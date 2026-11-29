@@ -62,7 +62,7 @@ button {
 
 .app {
   position: absolute;
-  inset: 0;
+  inset: var(--games-navigation-height) 0 0;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
