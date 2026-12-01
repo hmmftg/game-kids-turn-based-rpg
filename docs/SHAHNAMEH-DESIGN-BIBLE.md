@@ -34,12 +34,12 @@ the draft retellings, not the invented wording.
 
 ## Initial narrative placement (pending approval)
 
-| Scene | Draft lines | Intended role |
-| --- | --- | --- |
-| New adventure prologue | prologue-01, zal-01, zal-02, simurgh-01 | Introduce the fictional story garden and a legendary memory of Zāl. |
-| Existing village choice | garden-01 | Preserve either original Chapter 1 path. |
-| Shrine discovery | spring-01, spring-02 | Connect the fictional spring with Rostam's second trial without conflation. |
-| Post-Shrine trial invitation | simurgh-02 | Motivate the future tactical trial through wisdom and aid. |
+| Scene                        | Draft lines                             | Intended role                                                               |
+| ---------------------------- | --------------------------------------- | --------------------------------------------------------------------------- |
+| New adventure prologue       | prologue-01, zal-01, zal-02, simurgh-01 | Introduce the fictional story garden and a legendary memory of Zāl.         |
+| Existing village choice      | garden-01                               | Preserve either original Chapter 1 path.                                    |
+| Shrine discovery             | spring-01, spring-02                    | Connect the fictional spring with Rostam's second trial without conflation. |
+| Post-Shrine trial invitation | simurgh-02                              | Motivate the future tactical trial through wisdom and aid.                  |
 
 This is a review-only proposal, not a gameplay hook implementation. Do not
 change the existing story IDs, chapter outcomes, optional quest facts, saves,
