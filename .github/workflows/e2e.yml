@@ -153,6 +153,12 @@ jobs:
           # Same variable the deploy build reads; unset is fine — the app
           # falls back to the built-in default endpoint.
           VITE_RESEARCH_API_URL: ${{ vars.VITE_RESEARCH_API_URL }}
+      - name: Assemble published game routes for navigation acceptance
+        run: |
+          npm run sample:garden:build:prepared
+          npm run example:build
+          npm run example:scene-build
+          npm run pages:assemble
       - name: Fetch the previous same-origin release baseline
         if: matrix.shard == 1 && github.event_name != 'workflow_dispatch'
         id: rollback-baseline
