@@ -97,7 +97,7 @@ export function App() {
     ? runtime.compiledShrineNarrative
     : runtime.compiledNarrative;
   const endingId = shrineChapter
-    ? state.shrineNarrative?.endingId ?? null
+    ? (state.shrineNarrative?.endingId ?? null)
     : resolveChapterOneOutcome(state.narrative, state.gameplay);
   const dialogue =
     activeNarrative && !endingId

@@ -1,8 +1,16 @@
-import type { NarrativeCondition, NarrativeDefinition, NarrativeEffect } from 'waypoint-rpg-narrative';
+import type {
+  NarrativeCondition,
+  NarrativeDefinition,
+  NarrativeEffect,
+} from 'waypoint-rpg-narrative';
 import type { GardenTargetId } from '../world/world.js';
 import { optionalCopy } from './fa/optional.js';
 
-export const optionalQuestIds = ['gardeners-keepsake', 'trail-of-water', 'message-of-stones'] as const;
+export const optionalQuestIds = [
+  'gardeners-keepsake',
+  'trail-of-water',
+  'message-of-stones',
+] as const;
 export type OptionalQuestId = (typeof optionalQuestIds)[number];
 export type OptionalActionId = keyof typeof optionalCopy.actions;
 
@@ -25,7 +33,10 @@ const completed = (questId: OptionalQuestId): NarrativeCondition => ({
   status: 'completed',
 });
 const not = (condition: NarrativeCondition): NarrativeCondition => ({ op: 'not', condition });
-const all = (...conditions: NarrativeCondition[]): NarrativeCondition => ({ op: 'all', conditions });
+const all = (...conditions: NarrativeCondition[]): NarrativeCondition => ({
+  op: 'all',
+  conditions,
+});
 const flag = (key: string, equals = true): NarrativeCondition => ({ op: 'flag', key, equals });
 const start = (questId: OptionalQuestId): NarrativeEffect => ({ op: 'start-quest', questId });
 const finish = (questId: OptionalQuestId): NarrativeEffect => ({ op: 'complete-quest', questId });

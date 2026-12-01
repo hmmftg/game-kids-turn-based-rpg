@@ -192,7 +192,9 @@ export function getOptionalConversation(context: OptionalContext, targetId: Gard
       break;
     case 'keepsake-marker':
       text =
-        !outcome || !status('gardeners-keepsake') ? optionalCopy.locked : optionalCopy.keepsakeFound;
+        !outcome || !status('gardeners-keepsake')
+          ? optionalCopy.locked
+          : optionalCopy.keepsakeFound;
       break;
     case 'shrine-water-outlet':
       text = restored && status('trail-of-water') ? optionalCopy.outlet : optionalCopy.locked;

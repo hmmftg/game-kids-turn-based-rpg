@@ -92,7 +92,11 @@ export type GardenCommand =
   | { readonly type: 'INTERACT'; readonly targetId: GardenTargetId }
   | { readonly type: 'DIALOGUE_CHOICE'; readonly choiceId: string }
   | { readonly type: 'DIALOGUE_EXIT' }
-  | { readonly type: 'OPTIONAL_CHOICE'; readonly token: string; readonly actionId: OptionalActionId }
+  | {
+      readonly type: 'OPTIONAL_CHOICE';
+      readonly token: string;
+      readonly actionId: OptionalActionId;
+    }
   | { readonly type: 'OPTIONAL_DISMISS'; readonly token: string }
   | { readonly type: 'SHRINE_PUZZLE_CHOICE'; readonly symbol: string; readonly attemptId: number }
   | { readonly type: 'SHRINE_PUZZLE_EXIT' }
@@ -324,8 +328,7 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
 
       if (state.optionalInteraction) {
         const interaction = state.optionalInteraction;
-        if (command.type !== 'OPTIONAL_CHOICE' && command.type !== 'OPTIONAL_DISMISS')
-          return state;
+        if (command.type !== 'OPTIONAL_CHOICE' && command.type !== 'OPTIONAL_DISMISS') return state;
         if (
           command.token !== interaction.token ||
           interaction.playthroughId !== state.gameplay.playthroughId ||

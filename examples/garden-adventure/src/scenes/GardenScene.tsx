@@ -850,7 +850,9 @@ function OptionalLandmark({
     return (
       <group
         name={
-          restored ? GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation : 'garden-secondary-irrigation-closed'
+          restored
+            ? GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation
+            : 'garden-secondary-irrigation-closed'
         }
       >
         <mesh position={[0, 0.1, 0]}>

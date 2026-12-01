@@ -53,7 +53,9 @@ test('plays all three optional stories and persists the secondary irrigation', a
   await action(page, 'garden-water-channel', 'clear-channel');
   await expect
     .poll(() =>
-      page.evaluate(() => window.__gardenProbe?.renderedConsequences.includes('secondary-irrigation')),
+      page.evaluate(() =>
+        window.__gardenProbe?.renderedConsequences.includes('secondary-irrigation'),
+      ),
     )
     .toBe(true);
   await interact(page, 'village-gate');
@@ -76,11 +78,14 @@ test('plays all three optional stories and persists the secondary irrigation', a
     });
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), saveKey);
   expect(save.schemaVersion).toBe(4);
-  expect(save.chapterNarratives['chapter-forgotten-shrine'].endingId).toBe('ending-spring-restored');
+  expect(save.chapterNarratives['chapter-forgotten-shrine'].endingId).toBe(
+    'ending-spring-restored',
+  );
   expect(JSON.parse(save.gameplay).characterProgress['garden-hero'].experience).toBe(36);
   await page.reload();
   await page.getByTestId('garden-continue').click();
-  if (await page.getByTestId('ending-panel').isVisible()) await page.getByTestId('ending-close').click();
+  if (await page.getByTestId('ending-panel').isVisible())
+    await page.getByTestId('ending-close').click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId('optional-journal')).toBeVisible();
   await page.getByTestId('optional-journal').locator('summary').click();

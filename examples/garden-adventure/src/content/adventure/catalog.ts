@@ -268,7 +268,9 @@ export function validateGardenAdventureCatalog(
       errors.push('Invalid optional quest ' + quest.id);
     optionalIds.add(quest.id);
     const actions = optionalActions.filter((action) => action.questId === quest.id);
-    if (quest.prerequisite !== (quest.id === 'gardeners-keepsake' ? 'chapter-one' : 'spring-restored'))
+    if (
+      quest.prerequisite !== (quest.id === 'gardeners-keepsake' ? 'chapter-one' : 'spring-restored')
+    )
       errors.push('Invalid optional prerequisite ' + quest.id);
     if (
       stableJson([...quest.dialogueIds].sort()) !==

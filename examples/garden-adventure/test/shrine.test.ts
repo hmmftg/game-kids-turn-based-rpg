@@ -321,7 +321,11 @@ describe('Phase 7.2 optional exploration', () => {
       ]);
       enterShrine(runtime);
       runtime.dispatch({ type: 'DIALOGUE_EXIT' });
-      for (const clue of ['water-inscription', 'light-inscription', 'growth-inscription'] as const) {
+      for (const clue of [
+        'water-inscription',
+        'light-inscription',
+        'growth-inscription',
+      ] as const) {
         interact(runtime, clue);
         runtime.dispatch({ type: 'DIALOGUE_EXIT' });
       }
@@ -342,7 +346,11 @@ describe('Phase 7.2 optional exploration', () => {
       optionalAction(runtime, 'shrine-carved-bowl', 'read-bowl');
       optionalAction(runtime, 'shrine-water-outlet', 'inspect-outlet');
       optionalAction(runtime, 'shrine-carved-gate', 'read-gate');
-      optionalAction(runtime, 'shrine-keeper', path === 'tree' ? 'interpret-welcome' : 'interpret-water');
+      optionalAction(
+        runtime,
+        'shrine-keeper',
+        path === 'tree' ? 'interpret-welcome' : 'interpret-water',
+      );
       interact(runtime, 'shrine-return-gate');
       optionalAction(runtime, 'garden-water-channel', 'inspect-channel');
       optionalAction(runtime, 'garden-water-channel', 'clear-channel');
@@ -357,7 +365,9 @@ describe('Phase 7.2 optional exploration', () => {
       expect(complete.shrineNarrative).toBe(main.shrineNarrative);
       expect(complete.gameplay).toBe(main.gameplay);
       expect(complete.optionalNarrative.endingId).toBeNull();
-      expect(getOptionalQuestJournal(complete).every((quest) => quest.status === 'completed')).toBe(true);
+      expect(getOptionalQuestJournal(complete).every((quest) => quest.status === 'completed')).toBe(
+        true,
+      );
       expect(getFact(complete.optionalNarrative, 'stone-interpretation')).toBe(
         path === 'tree' ? 'welcome' : 'sharing',
       );
