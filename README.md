@@ -42,7 +42,7 @@ flowchart LR
 | 5. Animation/cinematics | ✅ Complete | [Phase 5 execution evidence](.plans/phase-5-model-animation-cinematics.md); [rendered previews](docs/previews/phase5/) |
 | 6. Creator tools | ✅ Complete | [.plans/phase-6-creator-tools.md](.plans/phase-6-creator-tools.md); [consumer screenshots](docs/previews/creator/) |
 | 6.2. Sample consolidation and release hardening | ✅ Complete | [Phase 6.2 execution ledger](.plans/phase-6-2-flagship-sample.md); [developer verification guide](SAMPLE-VERIFICATION.md) |
-| 7. Rich flagship RPG adventure | 🚧 In progress | [Phase 7.1 execution ledger](.plans/phase-7-1-garden-shrine-chapter.md); [product and release roadmap](PRODUCT-RELEASE-ROADMAP.md) |
+| 7. Rich flagship RPG adventure | 🚧 In progress | [Phase 7.1 ledger](.plans/phase-7-1-garden-shrine-chapter.md); [Phase 7.2 review](.plans/phase-7-2-garden-rich-exploration.md); [Phase 7.3 plan](.plans/phase-7-3-tactical-progression.md); [product and release roadmap](PRODUCT-RELEASE-ROADMAP.md) |
 | 8. Flagship release and acceptance | ⏳ Planned | [Product and release roadmap](PRODUCT-RELEASE-ROADMAP.md) |
 | 9. Player evaluation and future independent game decisions | ⏳ Planned | [Product and release roadmap](PRODUCT-RELEASE-ROADMAP.md) |
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { startGame } from './harness.ts';
 
 const games = [
   { id: 'mahalle', path: '/' },
@@ -55,4 +56,20 @@ test('each published route serves its own app instead of the Mahalle fallback', 
       await expect(page.locator('#root')).toBeAttached();
     }
   }
+});
+
+test('published navigation does not intercept the Mahalle pause control', async ({ page }) => {
+  await startGame(page);
+  const navigation = page.locator('games-navigation');
+  const pause = page.getByTestId('pause-button');
+  await expect(navigation).toBeVisible();
+  await expect(pause).toBeVisible();
+  const navigationBounds = await navigation.boundingBox();
+  const pauseBounds = await pause.boundingBox();
+  if (!navigationBounds || !pauseBounds) throw new Error('Expected rendered navigation and pause.');
+  expect(pauseBounds.y).toBeGreaterThanOrEqual(navigationBounds.y + navigationBounds.height);
+  await pause.click({ timeout: 10_000 });
+  await expect(page.getByTestId('resume-button')).toBeVisible();
+  await page.getByTestId('resume-button').click();
+  await expect(pause).toBeVisible();
 });
