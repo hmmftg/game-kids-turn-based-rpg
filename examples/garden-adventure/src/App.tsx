@@ -126,13 +126,18 @@ export function App() {
         (clue) => getFact(state.shrineNarrative!, `${clue}-clue-found`) === true,
       ).length
     : 0;
-  const questObjective = state.shrineNarrative?.endingId === 'ending-spring-restored'
-    ? state.mapId === 'forgotten-shrine' ? faUi.shrineReturnObjective : optionalCopy.explore
-    : state.shrineNarrative
-      ? state.mapId !== 'forgotten-shrine' ? faUi.shrineGateObjective : shrineClues === 3
-        ? faUi.shrinePuzzleObjective
-        : faUi.shrineClueObjective
-    : chapterProgress.unlockedChapterIds.includes('chapter-forgotten-shrine')
+  const questObjective =
+    state.shrineNarrative?.endingId === 'ending-spring-restored'
+      ? state.mapId === 'forgotten-shrine'
+        ? faUi.shrineReturnObjective
+        : optionalCopy.explore
+      : state.shrineNarrative
+        ? state.mapId !== 'forgotten-shrine'
+          ? faUi.shrineGateObjective
+          : shrineClues === 3
+            ? faUi.shrinePuzzleObjective
+            : faUi.shrineClueObjective
+        : chapterProgress.unlockedChapterIds.includes('chapter-forgotten-shrine')
       ? state.mapId === 'garden'
         ? faUi.shrineGateObjective
         : faUi.returnToGardenObjective

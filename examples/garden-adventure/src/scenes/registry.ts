@@ -12,6 +12,7 @@ export const GARDEN_SCENE_OBJECT_IDS = Object.freeze({
   grownTree: 'garden-grown-tree',
   litLantern: 'lantern-warm-light',
   restoredSpring: 'shrine-water-channel',
+  secondaryIrrigation: 'garden-secondary-irrigation',
 } as const);
 
 export const gardenSceneRegistry: Readonly<Record<GardenMapId, GardenSceneDefinition>> = {

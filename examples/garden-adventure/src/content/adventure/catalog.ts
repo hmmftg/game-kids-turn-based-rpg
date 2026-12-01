@@ -130,6 +130,9 @@ export const gardenAdventureCatalog = Object.freeze({
     prerequisite: id === 'gardeners-keepsake' ? 'chapter-one' : 'spring-restored',
     targetIds: [...new Set(optionalActions.filter((action) => action.questId === id).map((action) => action.targetId))],
     dialogueIds: optionalActions.filter((action) => action.questId === id).map((action) => 'optional-' + action.id),
+    conditionalSceneObjects: id === 'trail-of-water'
+      ? { 'secondary-channel-restored': GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation }
+      : {},
   })),
   localization: {
     defaultLocale: 'fa-IR',
@@ -252,10 +255,19 @@ export function validateGardenAdventureCatalog(
       errors.push('Invalid optional quest ' + quest.id);
     optionalIds.add(quest.id);
     const actions = optionalActions.filter((action) => action.questId === quest.id);
+    if (quest.prerequisite !== (quest.id === 'gardeners-keepsake' ? 'chapter-one' : 'spring-restored'))
+      errors.push('Invalid optional prerequisite ' + quest.id);
+    if (stableJson([...quest.dialogueIds].sort()) !== stableJson(actions.map((action) => 'optional-' + action.id).sort()))
+      errors.push('Optional dialogue ownership does not match ' + quest.id);
     if (stableJson([...quest.targetIds].sort()) !== stableJson([...new Set(actions.map((action) => action.targetId))].sort()))
       errors.push('Optional quest target ownership does not match ' + quest.id);
     for (const target of quest.targetIds)
       if (!targetIds.has(target)) errors.push('Unknown optional target ' + target);
+    const expectedSceneObjects = quest.id === 'trail-of-water'
+      ? { 'secondary-channel-restored': GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation }
+      : {};
+    if (stableJson(quest.conditionalSceneObjects) !== stableJson(expectedSceneObjects))
+      errors.push('Optional scene ownership does not match ' + quest.id);
     for (const dialogue of quest.dialogueIds)
       if (!optionalDialogueIds.has(dialogue)) errors.push('Unknown optional dialogue ' + dialogue);
   }

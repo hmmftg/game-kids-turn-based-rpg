@@ -14,6 +14,7 @@ import {
   type CompiledNarrative,
   type NarrativeState,
 } from 'waypoint-rpg-narrative';
+import { isConsistent, isShrineConsistent, isShrineLocationConsistent } from '../game/snapshot-validation.js';
 import { resolveChapterOneOutcome } from '../game/chapter-outcome.js';
 import { createOptionalNarrative, decodeOptionalNarrative } from '../game/optional-quests.js';
 import { gardenGraphs, type GardenMapId } from '../world/world.js';
@@ -371,6 +372,17 @@ export function writeGardenSave(
   compiledNarrative: CompiledNarrative,
   compiledGameplay: CompiledGameplay,
 ): void {
+  const existing = storage.getItem(GARDEN_SAVE_KEY);
+  if (existing !== null) {
+    let previous: unknown;
+    try {
+      previous = JSON.parse(existing);
+    } catch {
+      throw new TypeError('An unreadable save must be explicitly reset before writing.');
+    }
+    if (!isRecord(previous) || typeof previous.schemaVersion !== 'number' || previous.schemaVersion > 4)
+      throw new TypeError('An unsupported save must be explicitly reset before writing.');
+  }
   storage.setItem(GARDEN_SAVE_KEY, encodeGardenSave(snapshot, compiledNarrative, compiledGameplay));
 }
 
@@ -459,89 +471,7 @@ function grantMigration(
   return result.accepted ? result.state : null;
 }
 
-function isConsistent(
-  mapId: GardenMapId,
-  narrative: NarrativeState,
-  gameplay: GameplayState,
-): boolean {
-  const activeEncounter = gameplay.encounter?.outcome === null;
-  if (activeEncounter && (mapId !== 'garden' || getFact(narrative, 'story-path') !== 'lantern'))
-    return false;
-  if (getFact(narrative, 'tree-grown') === true) {
-    if (
-      gameplay.inventory['special-seed'] !== undefined ||
-      !gameplay.appliedRewardIds.some((id) =>
-        ['garden-restoration', 'legacy-gardener-ending'].includes(id),
-      ) ||
-      gameplay.inventory['garden-reward'] !== 1 ||
-      gameplay.inventory['lantern-charm'] !== 1
-    )
-      return false;
-  }
-  if (getFact(narrative, 'lantern-lit') === true) {
-    const victory = gameplay.outcomeMarkers.find(
-      (marker) => marker.consequenceId === 'guardian-victory' && marker.outcome === 'victory',
-    );
-    const migratedLegacyEnding = gameplay.appliedRewardIds.includes('legacy-lantern-ending');
-    if (
-      (!migratedLegacyEnding &&
-        (!victory ||
-          !gameplay.appliedRewardIds.includes(
-            `encounter:${victory.encounterInstanceId}:victory`,
-          ))) ||
-      gameplay.inventory['garden-reward'] !== 1 ||
-      gameplay.inventory['lantern-charm'] !== 1
-    )
-      return false;
-  }
-  if (narrative.endingId === 'ending-garden' && getFact(narrative, 'tree-grown') !== true)
-    return false;
-  if (narrative.endingId === 'ending-lantern' && getFact(narrative, 'lantern-lit') !== true)
-    return false;
-  if (
-    gameplay.appliedRewardIds.includes('shrine-restoration') &&
-    getFact(narrative, 'tree-grown') !== true &&
-    getFact(narrative, 'lantern-lit') !== true
-  )
-    return false;
-  return true;
-}
-
-function isShrineLocationConsistent(
-  mapId: GardenMapId,
-  chapterOne: NarrativeState,
-  shrineNarrative: NarrativeState | null,
-  gameplay: GameplayState,
-): boolean {
-  if (mapId === 'forgotten-shrine' && shrineNarrative === null) return false;
-  if (shrineNarrative !== null && !resolveChapterOneOutcome(chapterOne, gameplay)) return false;
-  return shrineNarrative !== null || !gameplay.appliedRewardIds.includes('shrine-restoration');
-}
-
-function isShrineConsistent(narrative: NarrativeState, gameplay: GameplayState): boolean {
-  const restored = getFact(narrative, 'spring-restored') === true;
-  const hasReward = gameplay.appliedRewardIds.includes('shrine-restoration');
-  const questStatus = narrative.quests['forgotten-spring-quest'];
-  const hasAllClues = ['water', 'light', 'growth'].every(
-    (clue) => getFact(narrative, `${clue}-clue-found`) === true,
-  );
-  if (
-    getFact(narrative, 'shrine-journey-started') !== true ||
-    (!restored && questStatus !== 'active') ||
-    (restored && questStatus !== 'completed') ||
-    (restored && !hasAllClues)
-  )
-    return false;
-  const experience = gameplay.characterProgress['garden-hero']?.experience ?? 0;
-  if (restored !== hasReward || (restored && experience < 36)) return false;
-  if (restored !== (narrative.endingId === 'ending-spring-restored')) return false;
-  if (!restored && narrative.endingId !== null) return false;
-  if (restored && narrative.quests['forgotten-spring-quest'] !== 'completed') return false;
-  return true;
-}
-
-
-function narrativeFailure(reason: string): GardenSaveInspection {
+function narrativeFailure(reason: string): Exclude<GardenSaveInspection, { readonly status: 'ready' }> {
   if (reason === 'incompatible-definition' || reason === 'story-mismatch')
     return { status: 'incompatible' };
   if (reason === 'unsupported-schema') return { status: 'unsupported' };

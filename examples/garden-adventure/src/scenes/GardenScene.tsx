@@ -64,6 +64,7 @@ export function GardenScene({
   const lanternLit = getFact(state.narrative, 'lantern-lit') === true;
   const springRestored =
     state.shrineNarrative !== null && getFact(state.shrineNarrative, 'spring-restored') === true;
+  const secondaryRestored = getFact(state.optionalNarrative, 'secondary-channel-restored') === true;
   const cinematicMap =
     cinematicRequest?.endingId === 'ending-spring-restored' ? 'forgotten-shrine' : 'garden';
   const guardianAction =
@@ -95,6 +96,7 @@ export function GardenScene({
         treeGrown={treeGrown}
         lanternLit={lanternLit}
         springRestored={springRestored}
+        secondaryRestored={secondaryRestored}
         onSceneReady={onSceneReady}
       />
       <color
@@ -138,7 +140,7 @@ export function GardenScene({
           onPress={onTargetPress}
           lanternLit={lanternLit}
           springRestored={springRestored}
-          optionalRestored={getFact(state.optionalNarrative, 'secondary-channel-restored') === true}
+          optionalRestored={secondaryRestored}
           guardianAction={guardianAction}
         />
       ))}
@@ -211,6 +213,7 @@ function SceneProbe({
   treeGrown,
   lanternLit,
   springRestored,
+  secondaryRestored,
   onSceneReady,
 }: {
   readonly mapId: GardenMapId;
@@ -222,6 +225,7 @@ function SceneProbe({
   readonly treeGrown: boolean;
   readonly lanternLit: boolean;
   readonly springRestored: boolean;
+  readonly secondaryRestored: boolean;
   readonly onSceneReady: GardenSceneProps['onSceneReady'];
 }) {
   const { camera, scene, gl, invalidate, size } = useThree();
@@ -281,6 +285,9 @@ function SceneProbe({
         ...(springRestored && scene.getObjectByName(GARDEN_SCENE_OBJECT_IDS.restoredSpring)?.visible
           ? ['restored-spring' as const]
           : []),
+        ...(secondaryRestored && scene.getObjectByName(GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation)?.visible
+          ? ['secondary-irrigation' as const]
+          : []),
       ],
     };
     window.__gardenProbe = probe;
@@ -305,6 +312,7 @@ function SceneProbe({
     size.height,
     size.width,
     springRestored,
+    secondaryRestored,
     treeGrown,
     walk?.routeId,
     walk?.nextIndex,
@@ -503,6 +511,12 @@ function LandmarkDecorations({
       <SimpleTree position={[-6.1, 0, 3.3]} leafColor="#4a7446" />
       <SimpleTree position={[6.1, 0, 3.3]} leafColor="#718947" />
       {treeGrown ? <BlossomTree position={[-2.2, 0, -1.8]} /> : null}
+      {springRestored ? (
+        <mesh position={[5.8, 0.02, 0.5]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.5, 5]} />
+          <meshStandardMaterial color="#55bcc0" roughness={0.3} />
+        </mesh>
+      ) : null}
     </group>
   );
 }
@@ -827,7 +841,7 @@ function OptionalLandmark({
 }) {
   if (targetId === 'garden-water-channel') {
     return (
-      <group name="garden-secondary-irrigation">
+      <group name={restored ? GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation : "garden-secondary-irrigation-closed"}>
         <mesh position={[0, 0.1, 0]}>
           <boxGeometry args={[0.8, 0.2, 1.65]} />
           <meshStandardMaterial color="#b5a080" />

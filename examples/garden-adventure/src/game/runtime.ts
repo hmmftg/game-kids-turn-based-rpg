@@ -25,6 +25,7 @@ import {
   type NarrativeState,
   validateNarrative,
 } from 'waypoint-rpg-narrative';
+import { isConsistent, isShrineConsistent, isShrineLocationConsistent } from './snapshot-validation.js';
 import { resolveChapterOneOutcome } from './chapter-outcome.js';
 import {
   applyOptionalAction,
@@ -269,10 +270,12 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
           !gameplay.ok ||
           (shrineNarrative !== null && !shrineNarrative.ok) ||
           narrative.state.playthroughId !== gameplay.state.playthroughId ||
+          !isConsistent(command.mapId, narrative.state, gameplay.state) ||
+          !isShrineLocationConsistent(command.mapId, narrative.state, shrineNarrative?.ok ? shrineNarrative.state : null, gameplay.state) ||
           (shrineNarrative?.ok &&
             (shrineNarrative.state.playthroughId !== gameplay.state.playthroughId ||
               !resolveChapterOneOutcome(narrative.state, gameplay.state) ||
-              !isShrineStateConsistent(shrineNarrative.state, gameplay.state))) ||
+              !isShrineConsistent(shrineNarrative.state, gameplay.state))) ||
           (!shrineNarrative?.ok &&
             gameplay.state.appliedRewardIds.includes('shrine-restoration')) ||
           (command.mapId === 'forgotten-shrine' &&
@@ -852,17 +855,6 @@ function chooseShrinePuzzle(
     puzzleFeedback: null,
     puzzleAttemptId: state.puzzleAttemptId + 1,
   };
-}
-
-function isShrineStateConsistent(narrative: NarrativeState, gameplay: GameplayState): boolean {
-  const restored = getFact(narrative, 'spring-restored') === true;
-  const hasReward = gameplay.appliedRewardIds.includes('shrine-restoration');
-  if (restored !== hasReward) return false;
-  if (!restored && narrative.endingId !== null) return false;
-  if (restored && narrative.quests['forgotten-spring-quest'] !== 'completed') return false;
-  if (restored !== (narrative.endingId === 'ending-spring-restored')) return false;
-  if (restored && (gameplay.characterProgress['garden-hero']?.experience ?? 0) < 36) return false;
-  return true;
 }
 
 function applyBattleAction(
