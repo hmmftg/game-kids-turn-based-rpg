@@ -55,3 +55,7 @@ Run all package and independent consumer gates; Garden unit, dev and production 
 ## Execution limits
 
 This environment has working GitHub connector access but cannot resolve github.com from the local container and has no locked Prettier/toolchain checkout. Only the baseline layout fix, browser regression, historical keyboard path and this plan are authored in the initial increment. No tests have been executed locally. CI must validate the candidate; do not mark the draft ready or the tactical phase complete before the actual gates pass.
+
+## Shahnameh narrative alignment and voice pilot
+
+Before adding the advanced trial, obtain approval of the [design bible](../docs/SHAHNAMEH-DESIGN-BIBLE.md) and the eight-line Persian pilot. The authoring manifest and offline review generator are implemented; the existing production story, state contracts and assets remain unchanged. The draft supports an eSpeak scratch recording and an optional local Piper voice-model adapter. CI produces a review artifact without publishing new game audio. User literary and voice review, neural voice evaluation, game playback integration and the remaining tactical milestones are pending. Do not mark the phase complete until these gates pass.
