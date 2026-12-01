@@ -13,6 +13,10 @@ external API. Its RTL interface is DOM-based, including dialogue, inventory,
 quest status, combat controls, and endings. Saves use a Garden-only key and do
 not access the Kids RPG's IndexedDB profiles or the scene demo's storage.
 
+## Shahnameh narrative and voice review
+
+A draft Persian narration pilot is available for maintainer review before changing the playable adventure. See [the review workflow and local generation instructions](scripts/VOICE-REVIEW.md) and [the Shahnameh design bible](../../docs/SHAHNAMEH-DESIGN-BIBLE.md). The pilot does not alter production gameplay or saves.
+
 ## Real production screenshots
 
 `npm run sample:garden:previews` drives the production build in Chromium with

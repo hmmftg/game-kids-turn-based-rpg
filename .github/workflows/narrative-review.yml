@@ -1,0 +1,64 @@
+name: Shahnameh narration review
+
+on:
+  pull_request:
+    paths:
+      - examples/garden-adventure/src/content/voice/**
+      - examples/garden-adventure/scripts/*voices.py
+      - .github/workflows/narrative-review.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: narrative-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the draft manifest and review generator
+        run: |
+          python3 -m unittest discover -s examples/garden-adventure/scripts -p 'test_generate_voices.py'
+          python3 examples/garden-adventure/scripts/generate-voices.py --validate-only
+      - name: Install local draft speech engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak
+      - name: Generate the Persian narration review
+        run: |
+          python3 examples/garden-adventure/scripts/generate-voices.py \
+            --engine espeak --output "$RUNNER_TEMP/shahnameh-narrative-review"
+      - name: Verify the generated WAV files and their provenance
+        run: |
+          python3 - "$RUNNER_TEMP/shahnameh-narrative-review" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          import wave
+
+          root = Path(sys.argv[1])
+          manifest = json.loads((root / "narration.json").read_text(encoding="utf-8"))
+          provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+          assert provenance["status"] == "draft-not-approved"
+          assert provenance["manifestSha256"] == hashlib.sha256((root / "narration.json").read_bytes()).hexdigest()
+          assert [clip["id"] for clip in provenance["clips"]] == [line["id"] for line in manifest["lines"]]
+          for clip, line in zip(provenance["clips"], manifest["lines"]):
+              path = root / clip["file"]
+              assert clip["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+              assert clip["textSha256"] == hashlib.sha256(line["text"].encode()).hexdigest()
+              with wave.open(str(path), "rb") as audio:
+                  assert audio.getnframes() > 0
+          assert (root / "review.html").read_text(encoding="utf-8").count("<audio controls") == len(manifest["lines"])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shahnameh-narration-review-draft
+          path: ${{ runner.temp }}/shahnameh-narrative-review/
+          if-no-files-found: error
+          retention-days: 14
