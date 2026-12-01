@@ -93,6 +93,7 @@ function snapshot(runtime: GardenRuntime): GardenSaveSnapshot {
     anchorId: state.anchorId,
     narrative: state.narrative,
     shrineNarrative: state.shrineNarrative,
+    optionalNarrative: state.optionalNarrative,
     gameplay: state.gameplay,
   };
 }
@@ -118,7 +119,7 @@ describe('Garden coordinated package save adapter', () => {
       gameplay: string;
       chapterNarratives: Record<string, unknown>;
     };
-    expect(envelope.schemaVersion).toBe(3);
+    expect(envelope.schemaVersion).toBe(4);
     expect(envelope.chapterNarratives).toEqual({
       'chapter-garden-awakening': value.narrative,
       'chapter-forgotten-shrine': null,

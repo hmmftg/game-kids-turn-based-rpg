@@ -1,0 +1,86 @@
+name: Auto-format with Prettier
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-format-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  prettier:
+    name: Format and commit
+    # Never write to the default branch or to a contributor's fork.
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.head_ref != 'main' &&
+       github.head_ref != github.event.repository.default_branch) ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref_type == 'branch' &&
+       github.ref_name != 'main' &&
+       github.ref_name != github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Format the exact submitted head, not GitHub's synthetic merge commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked formatting toolchain
+        run: npm ci --ignore-scripts
+      - name: Apply Prettier
+        run: npm run format
+      - name: Verify formatting
+        run: npm run format:check
+      - name: Commit and push tracked formatting changes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: ${{ github.head_ref || github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$TARGET_BRANCH" || "$TARGET_BRANCH" == main || "$TARGET_BRANCH" == "$DEFAULT_BRANCH" ]]; then
+            echo "Refusing to modify the default branch." >&2
+            exit 1
+          fi
+          git check-ref-format "refs/heads/$TARGET_BRANCH"
+
+          git add -u
+          if git diff --cached --quiet; then
+            echo "No formatting changes needed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "style: apply Prettier formatting"
+
+          # Authenticate only for the push. A non-fast-forward push fails
+          # safely if another contributor has updated the branch meanwhile.
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+
+          {
+            echo "### Prettier formatting committed"
+            echo
+            echo "Commit: `$(git rev-parse HEAD)`"
+            echo
+            echo "Approve any pending PR workflow runs for the new commit."
+          } >> "$GITHUB_STEP_SUMMARY"

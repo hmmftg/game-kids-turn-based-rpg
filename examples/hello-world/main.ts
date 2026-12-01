@@ -1,4 +1,3 @@
-import '../../src/ui/gamesNavigation.js';
 import { createHelloRuntime } from './game.ts';
 import { map, PROP_ANCHOR, worldSource } from './world.ts';
 import { getAnchor, insideBounds } from 'waypoint-rpg-core';

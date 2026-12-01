@@ -125,7 +125,7 @@ test('completes the gardener path using package inventory, progression and equip
     .toBe(true);
   let save = await readSave(page);
   expect(save).toMatchObject({
-    schemaVersion: 3,
+    schemaVersion: 4,
     mapId: 'garden',
     chapterNarratives: {
       'chapter-garden-awakening': {

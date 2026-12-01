@@ -49,7 +49,7 @@ test('continues a saved ending on its map and restores its rendered tree', async
     saveKey,
   );
   expect(saved).toMatchObject({
-    schemaVersion: 3,
+    schemaVersion: 4,
     gameId: 'garden-adventure',
     mapId: 'garden',
     anchorId: 'garden-bed',
@@ -226,13 +226,13 @@ test('keeps invalid save bytes during temporary recovery and resets to a new pla
         saveKey,
       ),
     )
-    .toBe(3);
+    .toBe(4);
   const resetSave = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key) ?? 'null'),
     saveKey,
   );
   expect(resetSave).toMatchObject({
-    schemaVersion: 3,
+    schemaVersion: 4,
     gameId: 'garden-adventure',
     mapId: 'village',
     chapterNarratives: {

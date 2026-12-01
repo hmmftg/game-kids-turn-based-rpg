@@ -33,7 +33,13 @@ export type GardenTargetId =
   | 'water-inscription'
   | 'light-inscription'
   | 'growth-inscription'
-  | 'spring-mechanism';
+  | 'spring-mechanism'
+  | 'keepsake-marker'
+  | 'garden-water-channel'
+  | 'shrine-water-outlet'
+  | 'shrine-history-inscription'
+  | 'shrine-carved-gate'
+  | 'shrine-carved-bowl';
 
 export type GardenTargetKind =
   | 'fountain'
@@ -49,7 +55,8 @@ export type GardenTargetKind =
   | 'bench'
   | 'shrine-keeper'
   | 'inscription'
-  | 'mechanism';
+  | 'mechanism'
+  | 'optional-landmark';
 
 export interface GardenTarget {
   readonly id: GardenTargetId;
@@ -142,6 +149,8 @@ const gardenAnchors: readonly GardenAnchor[] = [
   anchor('garden-lantern', 'garden', 4, 2, 'ancient-lantern'),
   anchor('garden-bench', 'garden', 0, -4, 'recap-bench'),
   anchor('garden-shrine-gate', 'garden', 6.5, -1.5, 'shrine-gate'),
+  anchor('garden-keepsake', 'garden', -5, 1.6, 'keepsake-marker'),
+  anchor('garden-secondary-channel', 'garden', 2, 3.3, 'garden-water-channel'),
 ];
 
 const shrineAnchors: readonly GardenAnchor[] = [
@@ -152,6 +161,10 @@ const shrineAnchors: readonly GardenAnchor[] = [
   anchor('shrine-light', 'forgotten-shrine', 4, 0, 'light-inscription'),
   anchor('shrine-growth', 'forgotten-shrine', 0, -3, 'growth-inscription'),
   anchor('shrine-mechanism', 'forgotten-shrine', 0, -5, 'spring-mechanism'),
+  anchor('shrine-outlet', 'forgotten-shrine', -4.8, -3.2, 'shrine-water-outlet'),
+  anchor('shrine-history', 'forgotten-shrine', 4.8, -3.2, 'shrine-history-inscription'),
+  anchor('shrine-carving-gate', 'forgotten-shrine', -4.3, 2.7, 'shrine-carved-gate'),
+  anchor('shrine-carving-bowl', 'forgotten-shrine', 4.3, 2.7, 'shrine-carved-bowl'),
 ];
 
 const edge = (from: string, to: string): Edge => ({
@@ -186,6 +199,8 @@ export const gardenGraphs: Readonly<Record<GardenMapId, GraphSource<GardenAnchor
       edge('garden-lantern', 'garden-bench'),
       edge('garden-bed', 'garden-bench'),
       edge('garden-lantern', 'garden-shrine-gate'),
+      edge('garden-bed', 'garden-keepsake'),
+      edge('garden-village-gate', 'garden-secondary-channel'),
     ],
   },
   'forgotten-shrine': {
@@ -198,6 +213,10 @@ export const gardenGraphs: Readonly<Record<GardenMapId, GraphSource<GardenAnchor
       edge('shrine-central', 'shrine-growth'),
       edge('shrine-growth', 'shrine-mechanism'),
       edge('shrine-mechanism', 'shrine-entry'),
+      edge('shrine-water', 'shrine-outlet'),
+      edge('shrine-light', 'shrine-history'),
+      edge('shrine-water', 'shrine-carving-gate'),
+      edge('shrine-light', 'shrine-carving-bowl'),
     ],
   },
 };
@@ -335,6 +354,48 @@ export const gardenTargets: readonly GardenTarget[] = [
     anchorId: anchorId('shrine-mechanism'),
     kind: 'mechanism',
     position: [0, 0, -5.8],
+  },
+  {
+    id: 'keepsake-marker',
+    mapId: 'garden',
+    anchorId: anchorId('garden-keepsake'),
+    kind: 'optional-landmark',
+    position: [-4.9, 0, 2.4],
+  },
+  {
+    id: 'garden-water-channel',
+    mapId: 'garden',
+    anchorId: anchorId('garden-secondary-channel'),
+    kind: 'optional-landmark',
+    position: [2.2, 0, 4],
+  },
+  {
+    id: 'shrine-water-outlet',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-outlet'),
+    kind: 'optional-landmark',
+    position: [-5.3, 0, -3.9],
+  },
+  {
+    id: 'shrine-history-inscription',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-history'),
+    kind: 'optional-landmark',
+    position: [5.3, 0, -3.9],
+  },
+  {
+    id: 'shrine-carved-gate',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-carving-gate'),
+    kind: 'optional-landmark',
+    position: [-4.8, 0, 3.6],
+  },
+  {
+    id: 'shrine-carved-bowl',
+    mapId: 'forgotten-shrine',
+    anchorId: anchorId('shrine-carving-bowl'),
+    kind: 'optional-landmark',
+    position: [4.8, 0, 3.6],
   },
 ];
 

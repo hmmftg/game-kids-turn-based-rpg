@@ -31,10 +31,10 @@ button:focus-visible {
 
 .garden-shell {
   width: min(100%, 1040px);
-  min-height: calc(100vh - var(--games-navigation-height, 72px));
+  min-height: calc(100vh - var(--games-navigation-height, 0px));
   margin-inline: auto;
   padding: clamp(16px, 4vw, 40px);
-  padding-block-start: calc(clamp(16px, 4vw, 40px) + var(--games-navigation-height, 72px));
+  padding-block-start: calc(clamp(16px, 4vw, 40px) + var(--games-navigation-height, 0px));
 }
 
 .garden-header {

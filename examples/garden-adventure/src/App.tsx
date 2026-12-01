@@ -16,6 +16,9 @@ import {
 } from 'waypoint-rpg-gameplay';
 import { getDialogueView, getFact } from 'waypoint-rpg-narrative';
 import type { SemanticAction, TimelineEvent } from 'waypoint-rpg-three';
+import { optionalCopy } from './content/fa/optional.js';
+import { getOptionalConversation, getOptionalQuestJournal } from './game/optional-quests.js';
+import { resolveChapterOneOutcome } from './game/chapter-outcome.js';
 import { faUi } from './content/fa/ui.js';
 import {
   createGardenRuntime,
@@ -93,10 +96,18 @@ export function App() {
   const activeCompiledNarrative = shrineChapter
     ? runtime.compiledShrineNarrative
     : runtime.compiledNarrative;
-  const dialogue = activeNarrative
-    ? getDialogueView(activeCompiledNarrative, activeNarrative, 'fa')
+  const endingId = shrineChapter
+    ? (state.shrineNarrative?.endingId ?? null)
+    : resolveChapterOneOutcome(state.narrative, state.gameplay);
+  const dialogue =
+    activeNarrative && !endingId
+      ? getDialogueView(activeCompiledNarrative, activeNarrative, 'fa')
+      : null;
+  const optionalInteraction = state.optionalInteraction;
+  const optionalConversation = optionalInteraction
+    ? getOptionalConversation(state, optionalInteraction.targetId)
     : null;
-  const endingId = activeNarrative?.endingId ?? null;
+  const optionalJournal = getOptionalQuestJournal(state);
   const recapVisible = manualRecapOpen || Boolean(endingId && !dismissedEndingIds.has(endingId));
   const chapterProgress = getGardenChapterProgress(state);
   const storyPath = getFact(state.narrative, 'story-path');
@@ -116,23 +127,28 @@ export function App() {
         (clue) => getFact(state.shrineNarrative!, `${clue}-clue-found`) === true,
       ).length
     : 0;
-  const questObjective = shrineChapter
-    ? endingId === 'ending-spring-restored'
-      ? faUi.shrineReturnObjective
-      : shrineClues === 3
-        ? faUi.shrinePuzzleObjective
-        : faUi.shrineClueObjective
-    : chapterProgress.unlockedChapterIds.includes('chapter-forgotten-shrine')
-      ? state.mapId === 'garden'
-        ? faUi.shrineGateObjective
-        : faUi.returnToGardenObjective
-      : storyPath === 'gardener'
-        ? seedFound
-          ? faUi.gardenerPlantObjective
-          : faUi.gardenerSeedObjective
-        : storyPath === 'lantern'
-          ? faUi.guardianQuestObjective
-          : faUi.talkToChoosePath;
+  const questObjective =
+    state.shrineNarrative?.endingId === 'ending-spring-restored'
+      ? state.mapId === 'forgotten-shrine'
+        ? faUi.shrineReturnObjective
+        : optionalCopy.explore
+      : state.shrineNarrative
+        ? state.mapId !== 'forgotten-shrine'
+          ? faUi.shrineGateObjective
+          : shrineClues === 3
+            ? faUi.shrinePuzzleObjective
+            : faUi.shrineClueObjective
+        : chapterProgress.unlockedChapterIds.includes('chapter-forgotten-shrine')
+          ? state.mapId === 'garden'
+            ? faUi.shrineGateObjective
+            : faUi.returnToGardenObjective
+          : storyPath === 'gardener'
+            ? seedFound
+              ? faUi.gardenerPlantObjective
+              : faUi.gardenerSeedObjective
+            : storyPath === 'lantern'
+              ? faUi.guardianQuestObjective
+              : faUi.talkToChoosePath;
   const progress = getGardenProgress(runtime, state);
   const inventorySlots = getInventorySlotCount(runtime.compiledGameplay, state.gameplay);
   const activeEncounter =
@@ -210,6 +226,7 @@ export function App() {
           anchorId: state.anchorId,
           narrative: state.narrative,
           shrineNarrative: state.shrineNarrative,
+          optionalNarrative: state.optionalNarrative,
           gameplay: state.gameplay,
         },
         runtime.compiledNarrative,
@@ -383,6 +400,7 @@ export function App() {
           anchorId: current.anchorId,
           narrative: current.narrative,
           shrineNarrative: current.shrineNarrative,
+          optionalNarrative: current.optionalNarrative,
           gameplay: current.gameplay,
         },
         runtime.compiledNarrative,
@@ -425,7 +443,10 @@ export function App() {
       const target = getGardenTarget(targetId);
       if (!target || target.mapId !== current.mapId) return;
       if (target.anchorId === current.anchorId && !current.walk) {
-        if (targetId === 'recap-bench' && current.narrative.endingId) {
+        if (
+          targetId === 'recap-bench' &&
+          resolveChapterOneOutcome(current.narrative, current.gameplay)
+        ) {
           setManualRecapOpen(true);
           return;
         }
@@ -672,6 +693,19 @@ export function App() {
                   );
                 })}
             </nav>
+            {optionalJournal.length ? (
+              <details className="inventory-panel" data-testid="optional-journal">
+                <summary>{optionalCopy.heading}</summary>
+                <ul className="inventory-list">
+                  {optionalJournal.map((quest) => (
+                    <li key={quest.id} data-testid={'optional-quest-' + quest.id}>
+                      <strong>{quest.title}</strong> · {faUi.questStatus[quest.status]}
+                      <p>{quest.objective}</p>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
             <details className="inventory-panel" data-testid="inventory-panel">
               <summary>{faUi.inventoryHeading}</summary>
               <p data-testid="hero-progress">
@@ -761,6 +795,56 @@ export function App() {
                   data-testid="dialogue-exit"
                   type="button"
                   onClick={() => runtime.dispatch({ type: 'DIALOGUE_EXIT' })}
+                >
+                  {faUi.closeDialogue}
+                </button>
+              </section>
+            </GardenModal>
+          ) : null}
+          {optionalInteraction && optionalConversation && !dialogue && !recapVisible ? (
+            <GardenModal
+              testId="optional-dialogue-layer"
+              labelledBy="garden-optional-heading"
+              onDismiss={() =>
+                runtime.dispatch({ type: 'OPTIONAL_DISMISS', token: optionalInteraction.token })
+              }
+            >
+              <section className="dialogue-panel" data-testid="optional-dialogue-panel">
+                <p className="dialogue-speaker">{faUi.targets[optionalInteraction.targetId]}</p>
+                <h2 id="garden-optional-heading">
+                  {optionalInteraction.acknowledgment
+                    ? optionalCopy.responses[optionalInteraction.acknowledgment]
+                    : optionalConversation.text}
+                </h2>
+                {!optionalInteraction.acknowledgment ? (
+                  <div className="dialogue-choices">
+                    {optionalConversation.actions.map((action, index) => (
+                      <button
+                        key={action.id}
+                        type="button"
+                        className="dialogue-choice"
+                        data-testid={'optional-choice-' + action.id}
+                        autoFocus={index === 0}
+                        onClick={() =>
+                          runtime.dispatch({
+                            type: 'OPTIONAL_CHOICE',
+                            token: optionalInteraction.token,
+                            actionId: action.id,
+                          })
+                        }
+                      >
+                        {action.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                <button
+                  className="quiet-button dialogue-exit"
+                  type="button"
+                  data-testid="optional-dialogue-exit"
+                  onClick={() =>
+                    runtime.dispatch({ type: 'OPTIONAL_DISMISS', token: optionalInteraction.token })
+                  }
                 >
                   {faUi.closeDialogue}
                 </button>

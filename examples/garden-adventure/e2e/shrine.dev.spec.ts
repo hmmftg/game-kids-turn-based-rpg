@@ -101,7 +101,7 @@ test('plays, saves and resumes the Forgotten Shrine with accessible Persian puzz
       page.evaluate((key) => {
         const save = JSON.parse(localStorage.getItem(key) ?? 'null');
         return (
-          save?.schemaVersion === 3 &&
+          save?.schemaVersion === 4 &&
           save.chapterNarratives?.['chapter-forgotten-shrine']?.endingId ===
             'ending-spring-restored' &&
           JSON.parse(save.gameplay)?.appliedRewardIds?.filter(

@@ -55,7 +55,7 @@ describe('Garden adventure content catalog', () => {
       'ending-garden',
       'ending-lantern',
     ]);
-    expect(gardenAdventureCatalog.persistence.schemaVersion).toBe(3);
+    expect(gardenAdventureCatalog.persistence.schemaVersion).toBe(4);
   });
 
   it('indexes the game-owned narrative, progression, tactical and cinematic definitions', () => {
