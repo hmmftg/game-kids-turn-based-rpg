@@ -274,7 +274,9 @@
 /* Short landscape viewports: collapse to an icon rail so the world stays open. */
 @media (max-height: 480px) {
   .trail {
-    max-block-size: calc(100vh - var(--safe-top) - var(--safe-bottom) - 120px);
+    max-block-size: calc(
+      100vh - var(--games-navigation-height) - var(--safe-top) - var(--safe-bottom) - 120px
+    );
   }
   .trail__title,
   .trail__status,
@@ -1228,7 +1230,7 @@ button.album-slot--locked {
    and world are all beneath it. The leave button is the only exit. */
 .battle {
   position: fixed;
-  inset: 0;
+  inset: var(--games-navigation-height) 0 0;
   z-index: 20;
   display: flex;
   align-items: center;

@@ -63,8 +63,13 @@ async function waitForWaitingWorker(page: Page) {
   });
 }
 
-async function applyWaitingWorker(page: Page) {
-  await page.getByTestId('pause-button').click();
+async function applyWaitingWorker(page: Page, input: 'keyboard' | 'pointer') {
+  const pause = page.getByTestId('pause-button');
+  // Historical deployments are immutable. Some published versions placed
+  // navigation over pause; use their genuine keyboard path for the upgrade.
+  // The candidate must still support ordinary pointer input.
+  if (input === 'keyboard') await pause.press('Enter');
+  else await pause.click({ timeout: 10_000 });
   const apply = page.getByTestId('apply-update');
   await expect(apply).toBeVisible({ timeout: 30_000 });
   const navigation = page.waitForNavigation({ waitUntil: 'domcontentloaded' });
@@ -108,7 +113,7 @@ test('same-origin upgrade and rollback retain the newest save @release-rollback'
     // parent-area control a family sees in production.
     replaceServedBuild(candidateDist);
     await waitForWaitingWorker(page);
-    await applyWaitingWorker(page);
+    await applyWaitingWorker(page, 'keyboard');
     await resumeFromPicker(page);
     await expandTrail(page);
     await expect(page.getByTestId('trail-quest-greeting')).toContainText('انجام شد');
@@ -145,7 +150,7 @@ test('same-origin upgrade and rollback retain the newest save @release-rollback'
     // replace cached code; it must not roll back or clear IndexedDB progress.
     replaceServedBuild(oldDist);
     await waitForWaitingWorker(page);
-    await applyWaitingWorker(page);
+    await applyWaitingWorker(page, 'pointer');
     await resumeFromPicker(page);
     await expandTrail(page);
     await expect(page.getByTestId('trail-quest-greeting')).toContainText('انجام شد');

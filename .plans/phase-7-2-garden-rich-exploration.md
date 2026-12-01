@@ -25,3 +25,9 @@ Implementation draft: optional narrative actions are authored nonterminal choice
 ## CI follow-up
 
 The first CI run reported TS7053 in the optional journal and Prettier differences in 12 files. The quest journal now exposes an explicit `QuestStatus` return contract. Formatting was adjusted against the repository configuration; the locked Prettier executable and full test suite are unavailable in this environment, so CI must confirm formatting and runtime verification.
+
+## Post-merge review — 2026-12-01
+
+PR [#133](https://github.com/hmmftg/game-kids-turn-based-rpg/pull/133) merged at `23c86340ff41121eb6c737ba3c63f917bef4b63d`. The final PR's Prettier workflow passed. On that exact merge commit the independent framework, Garden and Mahalle consumer jobs passed, including eight Garden development browser tests. Pages, creator tools and roadmap workflows passed. The root E2E rollback job and screenshot capture failed because the fixed published navigation intercepted Mahalle's pause control; the other root E2E shards were still running at review. This is a shared presentation regression, not evidence of failed Garden quest transitions. See [E2E run](https://github.com/hmmftg/game-kids-turn-based-rpg/actions/runs/46642631979) and [capture run](https://github.com/hmmftg/game-kids-turn-based-rpg/actions/runs/46642632095).
+
+Implementation is merged; acceptance remains partial. Do not mark the milestone complete without the remaining evidence. Phase 7.3 begins with [baseline stabilization](phase-7-3-tactical-progression.md). The genuine historical-writer fixture, Garden offline upgrade, warmed renderer samples, private asset integrity and new public preview evidence still need verification.
