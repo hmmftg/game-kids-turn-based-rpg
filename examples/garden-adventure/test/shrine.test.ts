@@ -293,86 +293,101 @@ describe('Garden chapter progression and Forgotten Shrine', () => {
   });
 });
 
-function optionalAction(runtime: GardenRuntime, targetId: GardenTargetId, actionId: OptionalActionId) {
+function optionalAction(
+  runtime: GardenRuntime,
+  targetId: GardenTargetId,
+  actionId: OptionalActionId,
+) {
   const interaction = interact(runtime, targetId).optionalInteraction;
   if (!interaction) throw new Error('Expected optional conversation at ' + targetId);
   const chosen = runtime.dispatch({ type: 'OPTIONAL_CHOICE', token: interaction.token, actionId });
   expect(chosen.optionalInteraction?.acknowledgment).toBe(actionId);
   expect(chosen.optionalNarrative.activeDialogue).toBeNull();
   expect(chosen.optionalNarrative.suspendedDialogue).toBeNull();
-  expect(runtime.dispatch({ type: 'OPTIONAL_CHOICE', token: interaction.token, actionId })).toBe(chosen);
+  expect(runtime.dispatch({ type: 'OPTIONAL_CHOICE', token: interaction.token, actionId })).toBe(
+    chosen,
+  );
   runtime.dispatch({ type: 'OPTIONAL_DISMISS', token: chosen.optionalInteraction!.token });
 }
 
 describe('Phase 7.2 optional exploration', () => {
-  it.each(['tree', 'lantern'] as const)('completes optional stories after %s without changing either chapter or rewards', (path) => {
-    const runtime = path === 'tree' ? openGardenerChapterOne() : openLanternChapterOne();
-    if (path === 'tree') finishGardenerChapterOne(runtime);
-    expect(getOptionalQuestJournal(runtime.getState()).map((quest) => quest.id)).toEqual([
-      'gardeners-keepsake',
-    ]);
-    enterShrine(runtime);
-    runtime.dispatch({ type: 'DIALOGUE_EXIT' });
-    for (const clue of ['water-inscription', 'light-inscription', 'growth-inscription'] as const) {
-      interact(runtime, clue);
+  it.each(['tree', 'lantern'] as const)(
+    'completes optional stories after %s without changing either chapter or rewards',
+    (path) => {
+      const runtime = path === 'tree' ? openGardenerChapterOne() : openLanternChapterOne();
+      if (path === 'tree') finishGardenerChapterOne(runtime);
+      expect(getOptionalQuestJournal(runtime.getState()).map((quest) => quest.id)).toEqual([
+        'gardeners-keepsake',
+      ]);
+      enterShrine(runtime);
       runtime.dispatch({ type: 'DIALOGUE_EXIT' });
-    }
-    interact(runtime, 'spring-mechanism');
-    for (const symbol of ['water', 'light', 'growth']) choosePuzzle(runtime, symbol);
-    const main = runtime.getState();
-    expect(main.shrineNarrative?.endingId).toBe('ending-spring-restored');
-    expect(getOptionalQuestJournal(main)).toHaveLength(3);
-    const old = interact(runtime, 'shrine-keeper').optionalInteraction!;
-    runtime.dispatch({ type: 'OPTIONAL_DISMISS', token: old.token });
-    const reopened = interact(runtime, 'shrine-keeper');
-    expect(runtime.dispatch({ type: 'OPTIONAL_CHOICE', token: old.token, actionId: 'accept-water' })).toBe(reopened);
-    runtime.dispatch({ type: 'OPTIONAL_DISMISS', token: reopened.optionalInteraction!.token });
-    optionalAction(runtime, 'shrine-keeper', 'accept-water');
-    optionalAction(runtime, 'shrine-history-inscription', 'start-history');
-    optionalAction(runtime, 'shrine-carved-bowl', 'read-bowl');
-    optionalAction(runtime, 'shrine-water-outlet', 'inspect-outlet');
-    optionalAction(runtime, 'shrine-carved-gate', 'read-gate');
-    optionalAction(runtime, 'shrine-keeper', path === 'tree' ? 'interpret-welcome' : 'interpret-water');
-    interact(runtime, 'shrine-return-gate');
-    optionalAction(runtime, 'garden-water-channel', 'inspect-channel');
-    optionalAction(runtime, 'garden-water-channel', 'clear-channel');
-    interact(runtime, 'village-gate');
-    optionalAction(runtime, 'gardener', 'accept-keepsake');
-    interact(runtime, 'garden-gate');
-    optionalAction(runtime, 'keepsake-marker', 'discover-keepsake');
-    interact(runtime, 'village-gate');
-    optionalAction(runtime, 'gardener', 'report-keepsake');
-    const complete = runtime.getState();
-    expect(complete.narrative).toBe(main.narrative);
-    expect(complete.shrineNarrative).toBe(main.shrineNarrative);
-    expect(complete.gameplay).toBe(main.gameplay);
-    expect(complete.optionalNarrative.endingId).toBeNull();
-    expect(getOptionalQuestJournal(complete).every((quest) => quest.status === 'completed')).toBe(true);
-    expect(getFact(complete.optionalNarrative, 'stone-interpretation')).toBe(path === 'tree' ? 'welcome' : 'sharing');
-    expect(getGardenChapterProgress(complete).activeChapterId).toBe('chapter-forgotten-shrine');
-    expect(getGardenChapterProgress(complete).localChapterId).toBe('chapter-garden-awakening');
-    const raw = encodeGardenSave(complete, runtime.compiledNarrative, runtime.compiledGameplay);
-    const decode = (value: string) => decodeGardenSave(value, runtime.compiledNarrative, runtime.compiledGameplay);
-    const decoded = decode(raw);
-    expect(decoded.status).toBe('ready');
-    if (decoded.status !== 'ready') throw new Error('Expected saved quests');
-    runtime.dispatch({ type: 'RESTORE_GAME', ...decoded.snapshot });
-    expect(runtime.getState().optionalNarrative).toEqual(complete.optionalNarrative);
-    expect(runtime.getState().optionalInteraction).toBeNull();
+      for (const clue of ['water-inscription', 'light-inscription', 'growth-inscription'] as const) {
+        interact(runtime, clue);
+        runtime.dispatch({ type: 'DIALOGUE_EXIT' });
+      }
+      interact(runtime, 'spring-mechanism');
+      for (const symbol of ['water', 'light', 'growth']) choosePuzzle(runtime, symbol);
+      const main = runtime.getState();
+      expect(main.shrineNarrative?.endingId).toBe('ending-spring-restored');
+      expect(getOptionalQuestJournal(main)).toHaveLength(3);
+      const old = interact(runtime, 'shrine-keeper').optionalInteraction!;
+      runtime.dispatch({ type: 'OPTIONAL_DISMISS', token: old.token });
+      const reopened = interact(runtime, 'shrine-keeper');
+      expect(
+        runtime.dispatch({ type: 'OPTIONAL_CHOICE', token: old.token, actionId: 'accept-water' }),
+      ).toBe(reopened);
+      runtime.dispatch({ type: 'OPTIONAL_DISMISS', token: reopened.optionalInteraction!.token });
+      optionalAction(runtime, 'shrine-keeper', 'accept-water');
+      optionalAction(runtime, 'shrine-history-inscription', 'start-history');
+      optionalAction(runtime, 'shrine-carved-bowl', 'read-bowl');
+      optionalAction(runtime, 'shrine-water-outlet', 'inspect-outlet');
+      optionalAction(runtime, 'shrine-carved-gate', 'read-gate');
+      optionalAction(runtime, 'shrine-keeper', path === 'tree' ? 'interpret-welcome' : 'interpret-water');
+      interact(runtime, 'shrine-return-gate');
+      optionalAction(runtime, 'garden-water-channel', 'inspect-channel');
+      optionalAction(runtime, 'garden-water-channel', 'clear-channel');
+      interact(runtime, 'village-gate');
+      optionalAction(runtime, 'gardener', 'accept-keepsake');
+      interact(runtime, 'garden-gate');
+      optionalAction(runtime, 'keepsake-marker', 'discover-keepsake');
+      interact(runtime, 'village-gate');
+      optionalAction(runtime, 'gardener', 'report-keepsake');
+      const complete = runtime.getState();
+      expect(complete.narrative).toBe(main.narrative);
+      expect(complete.shrineNarrative).toBe(main.shrineNarrative);
+      expect(complete.gameplay).toBe(main.gameplay);
+      expect(complete.optionalNarrative.endingId).toBeNull();
+      expect(getOptionalQuestJournal(complete).every((quest) => quest.status === 'completed')).toBe(true);
+      expect(getFact(complete.optionalNarrative, 'stone-interpretation')).toBe(
+        path === 'tree' ? 'welcome' : 'sharing',
+      );
+      expect(getGardenChapterProgress(complete).activeChapterId).toBe('chapter-forgotten-shrine');
+      expect(getGardenChapterProgress(complete).localChapterId).toBe('chapter-garden-awakening');
+      const raw = encodeGardenSave(complete, runtime.compiledNarrative, runtime.compiledGameplay);
+      const decode = (value: string) =>
+        decodeGardenSave(value, runtime.compiledNarrative, runtime.compiledGameplay);
+      const decoded = decode(raw);
+      expect(decoded.status).toBe('ready');
+      if (decoded.status !== 'ready') throw new Error('Expected saved quests');
+      runtime.dispatch({ type: 'RESTORE_GAME', ...decoded.snapshot });
+      expect(runtime.getState().optionalNarrative).toEqual(complete.optionalNarrative);
+      expect(runtime.getState().optionalInteraction).toBeNull();
 
-    const v3 = JSON.parse(raw);
-    delete v3.optionalNarrative;
-    v3.schemaVersion = 3;
-    v3.contentVersion = '3.0.0';
-    const migrated = decode(JSON.stringify(v3));
-    expect(migrated).toMatchObject({ status: 'ready', migratedFrom: 3 });
-    if (migrated.status === 'ready') expect(migrated.snapshot.optionalNarrative.appliedChoiceIds).toEqual([]);
+      const v3 = JSON.parse(raw);
+      delete v3.optionalNarrative;
+      v3.schemaVersion = 3;
+      v3.contentVersion = '3.0.0';
+      const migrated = decode(JSON.stringify(v3));
+      expect(migrated).toMatchObject({ status: 'ready', migratedFrom: 3 });
+      if (migrated.status === 'ready')
+        expect(migrated.snapshot.optionalNarrative.appliedChoiceIds).toEqual([]);
 
-    const invalid = JSON.parse(raw);
-    invalid.optionalNarrative.facts['stone-interpretation'] = 'unearned';
-    expect(decode(JSON.stringify(invalid))).toEqual({ status: 'corrupt' });
-    runtime.dispose();
-  });
+      const invalid = JSON.parse(raw);
+      invalid.optionalNarrative.facts['stone-interpretation'] = 'unearned';
+      expect(decode(JSON.stringify(invalid))).toEqual({ status: 'corrupt' });
+      runtime.dispose();
+    },
+  );
 
   it('recognises a legacy v1 completion without replaying the reward or manufacturing an ending', () => {
     const runtime = openGardenerChapterOne();
@@ -390,7 +405,11 @@ describe('Phase 7.2 optional exploration', () => {
         suspendedDialogue: null,
       },
     });
-    const migrated = decodeGardenSave(historical, runtime.compiledNarrative, runtime.compiledGameplay);
+    const migrated = decodeGardenSave(
+      historical,
+      runtime.compiledNarrative,
+      runtime.compiledGameplay,
+    );
     expect(migrated.status).toBe('ready');
     if (migrated.status !== 'ready') throw new Error('Expected historical migration');
     runtime.dispatch({ type: 'RESTORE_GAME', ...migrated.snapshot });

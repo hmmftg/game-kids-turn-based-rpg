@@ -14,7 +14,11 @@ import {
   type CompiledNarrative,
   type NarrativeState,
 } from 'waypoint-rpg-narrative';
-import { isConsistent, isShrineConsistent, isShrineLocationConsistent } from '../game/snapshot-validation.js';
+import {
+  isConsistent,
+  isShrineConsistent,
+  isShrineLocationConsistent,
+} from '../game/snapshot-validation.js';
 import { resolveChapterOneOutcome } from '../game/chapter-outcome.js';
 import { createOptionalNarrative, decodeOptionalNarrative } from '../game/optional-quests.js';
 import { gardenGraphs, type GardenMapId } from '../world/world.js';
@@ -154,7 +158,8 @@ export function encodeGardenSave(
     shrineNarrative: shrineNarrative?.ok ? shrineNarrative.state : null,
     gameplay: gameplay.state,
   });
-  if (!optionalNarrative) throw new TypeError('Garden save has inconsistent optional quest progress.');
+  if (!optionalNarrative)
+    throw new TypeError('Garden save has inconsistent optional quest progress.');
   const envelope: GardenSaveEnvelopeV4 = {
     schemaVersion: 4,
     gameId: 'garden-adventure',
@@ -185,8 +190,7 @@ export function decodeGardenSave(
   }
   if (!isRecord(parsed)) return { status: 'corrupt' };
   if (parsed.schemaVersion === 4) {
-    if (Object.keys(parsed).sort().join('\0') !== v4Keys.join('\0'))
-      return { status: 'corrupt' };
+    if (Object.keys(parsed).sort().join('\0') !== v4Keys.join('\0')) return { status: 'corrupt' };
     const { optionalNarrative, ...rest } = parsed;
     const legacy = decodeLegacyGardenSave(
       JSON.stringify({ ...rest, schemaVersion: 3 }),
@@ -380,7 +384,11 @@ export function writeGardenSave(
     } catch {
       throw new TypeError('An unreadable save must be explicitly reset before writing.');
     }
-    if (!isRecord(previous) || typeof previous.schemaVersion !== 'number' || previous.schemaVersion > 4)
+    if (
+      !isRecord(previous) ||
+      typeof previous.schemaVersion !== 'number' ||
+      previous.schemaVersion > 4
+    )
       throw new TypeError('An unsupported save must be explicitly reset before writing.');
   }
   storage.setItem(GARDEN_SAVE_KEY, encodeGardenSave(snapshot, compiledNarrative, compiledGameplay));
@@ -471,7 +479,9 @@ function grantMigration(
   return result.accepted ? result.state : null;
 }
 
-function narrativeFailure(reason: string): Exclude<GardenSaveInspection, { readonly status: 'ready' }> {
+function narrativeFailure(
+  reason: string,
+): Exclude<GardenSaveInspection, { readonly status: 'ready' }> {
   if (reason === 'incompatible-definition' || reason === 'story-mismatch')
     return { status: 'incompatible' };
   if (reason === 'unsupported-schema') return { status: 'unsupported' };

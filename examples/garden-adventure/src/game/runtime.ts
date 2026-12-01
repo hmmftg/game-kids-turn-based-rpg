@@ -25,7 +25,11 @@ import {
   type NarrativeState,
   validateNarrative,
 } from 'waypoint-rpg-narrative';
-import { isConsistent, isShrineConsistent, isShrineLocationConsistent } from './snapshot-validation.js';
+import {
+  isConsistent,
+  isShrineConsistent,
+  isShrineLocationConsistent,
+} from './snapshot-validation.js';
 import { resolveChapterOneOutcome } from './chapter-outcome.js';
 import {
   applyOptionalAction,
@@ -271,7 +275,12 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
           (shrineNarrative !== null && !shrineNarrative.ok) ||
           narrative.state.playthroughId !== gameplay.state.playthroughId ||
           !isConsistent(command.mapId, narrative.state, gameplay.state) ||
-          !isShrineLocationConsistent(command.mapId, narrative.state, shrineNarrative?.ok ? shrineNarrative.state : null, gameplay.state) ||
+          !isShrineLocationConsistent(
+            command.mapId,
+            narrative.state,
+            shrineNarrative?.ok ? shrineNarrative.state : null,
+            gameplay.state,
+          ) ||
           (shrineNarrative?.ok &&
             (shrineNarrative.state.playthroughId !== gameplay.state.playthroughId ||
               !resolveChapterOneOutcome(narrative.state, gameplay.state) ||
@@ -327,8 +336,7 @@ export function createGardenRuntime(options: GardenRuntimeOptions = {}): GardenR
           state.gameplay.encounter?.outcome === null
         )
           return state;
-        if (command.type === 'OPTIONAL_DISMISS')
-          return { ...state, optionalInteraction: null };
+        if (command.type === 'OPTIONAL_DISMISS') return { ...state, optionalInteraction: null };
         if (interaction.acknowledgment) return state;
         const conversation = getOptionalConversation(state, interaction.targetId);
         if (!conversation?.actions.some((action) => action.id === command.actionId)) return state;
@@ -966,7 +974,9 @@ export function getGardenChapterProgress(state: GardenState): GardenChapterProgr
   const storyPath = getFact(state.narrative, 'story-path');
   const chapterOneQuestId: 'gardener-quest' | 'lantern-quest' | null =
     storyPath === 'gardener' ? 'gardener-quest' : storyPath === 'lantern' ? 'lantern-quest' : null;
-  const activeChapterId = state.shrineNarrative ? 'chapter-forgotten-shrine' : 'chapter-garden-awakening';
+  const activeChapterId = state.shrineNarrative
+    ? 'chapter-forgotten-shrine'
+    : 'chapter-garden-awakening';
   const localChapterId =
     state.mapId === 'forgotten-shrine' ? 'chapter-forgotten-shrine' : 'chapter-garden-awakening';
   const quest =
@@ -983,7 +993,8 @@ export function getGardenChapterProgress(state: GardenState): GardenChapterProgr
   const unlockedChapterIds: GardenChapterProgress['unlockedChapterIds'][number][] = [
     'chapter-garden-awakening',
   ];
-  if (resolveChapterOneOutcome(state.narrative, state.gameplay)) unlockedChapterIds.push('chapter-forgotten-shrine');
+  if (resolveChapterOneOutcome(state.narrative, state.gameplay))
+    unlockedChapterIds.push('chapter-forgotten-shrine');
 
   return {
     activeChapterId,

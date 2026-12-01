@@ -1,6 +1,10 @@
 import { gardenNarrativeDefinition } from '../story.js';
 import { gardenGameplayDefinition } from '../gameplay.js';
-import { gardenOptionalNarrativeDefinition, optionalActions, optionalQuestIds } from '../optional-story.js';
+import {
+  gardenOptionalNarrativeDefinition,
+  optionalActions,
+  optionalQuestIds,
+} from '../optional-story.js';
 import { gardenShrineNarrativeDefinition } from '../shrine-story.js';
 import {
   GARDEN_MODEL_BINDING_VALIDATION,
@@ -128,11 +132,18 @@ export const gardenAdventureCatalog = Object.freeze({
   optionalQuests: optionalQuestIds.map((id) => ({
     id,
     prerequisite: id === 'gardeners-keepsake' ? 'chapter-one' : 'spring-restored',
-    targetIds: [...new Set(optionalActions.filter((action) => action.questId === id).map((action) => action.targetId))],
-    dialogueIds: optionalActions.filter((action) => action.questId === id).map((action) => 'optional-' + action.id),
-    conditionalSceneObjects: id === 'trail-of-water'
-      ? { 'secondary-channel-restored': GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation }
-      : {},
+    targetIds: [
+      ...new Set(
+        optionalActions.filter((action) => action.questId === id).map((action) => action.targetId),
+      ),
+    ],
+    dialogueIds: optionalActions
+      .filter((action) => action.questId === id)
+      .map((action) => 'optional-' + action.id),
+    conditionalSceneObjects:
+      id === 'trail-of-water'
+        ? { 'secondary-channel-restored': GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation }
+        : {},
   })),
   localization: {
     defaultLocale: 'fa-IR',
@@ -248,7 +259,9 @@ export function validateGardenAdventureCatalog(
       errors.push(`Target ${target.id} is unreachable in map ${target.mapId}.`);
   }
 
-  const optionalDialogueIds = new Set(gardenOptionalNarrativeDefinition.dialogues.map((dialogue) => dialogue.id));
+  const optionalDialogueIds = new Set(
+    gardenOptionalNarrativeDefinition.dialogues.map((dialogue) => dialogue.id),
+  );
   const optionalIds = new Set<string>();
   for (const quest of catalog.optionalQuests) {
     if (optionalIds.has(quest.id) || !optionalQuestIds.includes(quest.id))
@@ -257,21 +270,29 @@ export function validateGardenAdventureCatalog(
     const actions = optionalActions.filter((action) => action.questId === quest.id);
     if (quest.prerequisite !== (quest.id === 'gardeners-keepsake' ? 'chapter-one' : 'spring-restored'))
       errors.push('Invalid optional prerequisite ' + quest.id);
-    if (stableJson([...quest.dialogueIds].sort()) !== stableJson(actions.map((action) => 'optional-' + action.id).sort()))
+    if (
+      stableJson([...quest.dialogueIds].sort()) !==
+      stableJson(actions.map((action) => 'optional-' + action.id).sort())
+    )
       errors.push('Optional dialogue ownership does not match ' + quest.id);
-    if (stableJson([...quest.targetIds].sort()) !== stableJson([...new Set(actions.map((action) => action.targetId))].sort()))
+    if (
+      stableJson([...quest.targetIds].sort()) !==
+      stableJson([...new Set(actions.map((action) => action.targetId))].sort())
+    )
       errors.push('Optional quest target ownership does not match ' + quest.id);
     for (const target of quest.targetIds)
       if (!targetIds.has(target)) errors.push('Unknown optional target ' + target);
-    const expectedSceneObjects = quest.id === 'trail-of-water'
-      ? { 'secondary-channel-restored': GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation }
-      : {};
+    const expectedSceneObjects =
+      quest.id === 'trail-of-water'
+        ? { 'secondary-channel-restored': GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation }
+        : {};
     if (stableJson(quest.conditionalSceneObjects) !== stableJson(expectedSceneObjects))
       errors.push('Optional scene ownership does not match ' + quest.id);
     for (const dialogue of quest.dialogueIds)
       if (!optionalDialogueIds.has(dialogue)) errors.push('Unknown optional dialogue ' + dialogue);
   }
-  if (optionalIds.size !== optionalQuestIds.length) errors.push('Missing optional quest definitions.');
+  if (optionalIds.size !== optionalQuestIds.length)
+    errors.push('Missing optional quest definitions.');
   errors.push(...GARDEN_MODEL_BINDING_VALIDATION.errors);
 
   for (const mapId of mapKeys) {

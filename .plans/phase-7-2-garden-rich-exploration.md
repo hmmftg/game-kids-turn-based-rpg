@@ -18,5 +18,10 @@ Navigation prerequisite: keep navigation assembly in the published site, not in 
 Implementation draft: optional narrative actions are authored nonterminal choices executed atomically through the package. A replay validator reconstructs the finite action history before accepting optional snapshots. Chapter outcome recognition uses historical reward/trigger evidence without changing the existing narrative cursor. V4 is explicit; conversations and tokens are transient. All optional rewards are narrative/environmental, with no new inventory or gameplay grants. World placement, renderer, full verification, offline upgrade, and screenshots still require actual execution.
 
 ## Implementation follow-up
+
 - Added shared snapshot validation for restore and persistence, optional scene references and visible irrigation, and tests for both chapter outcomes, stale tokens, v3 migration, tampered optional facts, a synthetic v1 historical completion and the complete browser quest flow.
 - These tests are authored, not executed. The synthetic historical fixture is not a genuine historical-writer capture. The five warmed renderer cycles, private asset integrity, offline upgrade, golden historical fixtures, public screenshot capture and full verification remain unverified. Keep the PR draft until acceptance; do not mark the roadmap phase complete.
+
+## CI follow-up
+
+The first CI run reported TS7053 in the optional journal and Prettier differences in 12 files. The quest journal now exposes an explicit `QuestStatus` return contract. Formatting was adjusted against the repository configuration; the locked Prettier executable and full test suite are unavailable in this environment, so CI must confirm formatting and runtime verification.

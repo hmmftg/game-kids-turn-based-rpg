@@ -8,6 +8,7 @@ import {
   transitionNarrative,
   type NarrativeCommand,
   type NarrativeState,
+  type QuestStatus,
 } from 'waypoint-rpg-narrative';
 import { optionalCopy } from '../content/fa/optional.js';
 import {
@@ -141,7 +142,11 @@ export function getOptionalConversation(context: OptionalContext, targetId: Gard
     )
     .map((action) => ({ id: action.id, label: optionalCopy.actions[action.id] }));
   const outcomeText =
-    outcome === 'ending-garden' ? optionalCopy.tree : outcome === 'ending-lantern' ? optionalCopy.lantern : '';
+    outcome === 'ending-garden'
+      ? optionalCopy.tree
+      : outcome === 'ending-lantern'
+        ? optionalCopy.lantern
+        : '';
   const interpretation = getFact(state, 'stone-interpretation');
   const remembered =
     interpretation === 'welcome'
@@ -178,11 +183,16 @@ export function getOptionalConversation(context: OptionalContext, targetId: Gard
       if (!restored) return null;
       text = [
         status('trail-of-water') === 'completed' ? optionalCopy.watered : optionalCopy.keeper,
-        actions.some((action) => action.id === 'interpret-welcome') ? optionalCopy.interpret : remembered,
-      ].filter(Boolean).join(' ');
+        actions.some((action) => action.id === 'interpret-welcome')
+          ? optionalCopy.interpret
+          : remembered,
+      ]
+        .filter(Boolean)
+        .join(' ');
       break;
     case 'keepsake-marker':
-      text = !outcome || !status('gardeners-keepsake') ? optionalCopy.locked : optionalCopy.keepsakeFound;
+      text =
+        !outcome || !status('gardeners-keepsake') ? optionalCopy.locked : optionalCopy.keepsakeFound;
       break;
     case 'shrine-water-outlet':
       text = restored && status('trail-of-water') ? optionalCopy.outlet : optionalCopy.locked;
@@ -209,13 +219,22 @@ export function getOptionalConversation(context: OptionalContext, targetId: Gard
   return { text, actions };
 }
 
-export function getOptionalQuestJournal(context: OptionalContext) {
+export interface OptionalQuestJournalEntry {
+  readonly id: OptionalQuestId;
+  readonly title: string;
+  readonly status: QuestStatus;
+  readonly objective: string;
+}
+
+export function getOptionalQuestJournal(
+  context: OptionalContext,
+): readonly OptionalQuestJournalEntry[] {
   const state = context.optionalNarrative;
   const found = (key: string) => getFact(state, key) === true;
   return optionalQuestIds
     .filter((id) => optionalQuestUnlocked(context, id))
     .map((id) => {
-      const status = state.quests[id] ?? 'available';
+      const status: QuestStatus = state.quests[id] ?? 'available';
       const objective =
         status === 'completed'
           ? optionalCopy.objectives.completed

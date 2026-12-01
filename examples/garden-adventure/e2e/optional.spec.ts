@@ -51,18 +51,29 @@ test('plays all three optional stories and persists the secondary irrigation', a
   await interact(page, 'shrine-return-gate');
   await action(page, 'garden-water-channel', 'inspect-channel');
   await action(page, 'garden-water-channel', 'clear-channel');
-  await expect.poll(() => page.evaluate(() => window.__gardenProbe?.renderedConsequences.includes('secondary-irrigation'))).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__gardenProbe?.renderedConsequences.includes('secondary-irrigation')),
+    )
+    .toBe(true);
   await interact(page, 'village-gate');
   await action(page, 'gardener', 'accept-keepsake');
   await interact(page, 'garden-gate');
   await action(page, 'keepsake-marker', 'discover-keepsake');
   await interact(page, 'village-gate');
   await action(page, 'gardener', 'report-keepsake');
-  await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.optionalNarrative?.quests, saveKey)).toEqual({
-    'gardeners-keepsake': 'completed',
-    'trail-of-water': 'completed',
-    'message-of-stones': 'completed',
-  });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.optionalNarrative?.quests,
+        saveKey,
+      ),
+    )
+    .toEqual({
+      'gardeners-keepsake': 'completed',
+      'trail-of-water': 'completed',
+      'message-of-stones': 'completed',
+    });
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), saveKey);
   expect(save.schemaVersion).toBe(4);
   expect(save.chapterNarratives['chapter-forgotten-shrine'].endingId).toBe('ending-spring-restored');

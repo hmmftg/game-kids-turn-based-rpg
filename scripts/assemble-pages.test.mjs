@@ -40,7 +40,6 @@ test('assembles all standalone games under their Pages routes', async () => {
   }
 });
 
-
 test('adds collection navigation only to assembled pages, not independent builds', async () => {
   const root = await mkdtemp(join(tmpdir(), 'published-navigation-'));
   try {

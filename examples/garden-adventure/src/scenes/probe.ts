@@ -38,7 +38,12 @@ export interface GardenSceneProbe {
   readonly playerAtWalkTarget: boolean;
   readonly arrivalReports: readonly GardenArrivalReport[];
   readonly targetPoints: Readonly<Record<string, GardenScreenPoint>>;
-  readonly renderedConsequences: readonly ('grown-tree' | 'lit-lantern' | 'restored-spring' | 'secondary-irrigation')[];
+  readonly renderedConsequences: readonly (
+    | 'grown-tree'
+    | 'lit-lantern'
+    | 'restored-spring'
+    | 'secondary-irrigation'
+  )[];
 }
 
 export interface GardenSceneReadiness {

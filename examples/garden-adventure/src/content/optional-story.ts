@@ -1,16 +1,8 @@
-import type {
-  NarrativeCondition,
-  NarrativeDefinition,
-  NarrativeEffect,
-} from 'waypoint-rpg-narrative';
+import type { NarrativeCondition, NarrativeDefinition, NarrativeEffect } from 'waypoint-rpg-narrative';
 import type { GardenTargetId } from '../world/world.js';
 import { optionalCopy } from './fa/optional.js';
 
-export const optionalQuestIds = [
-  'gardeners-keepsake',
-  'trail-of-water',
-  'message-of-stones',
-] as const;
+export const optionalQuestIds = ['gardeners-keepsake', 'trail-of-water', 'message-of-stones'] as const;
 export type OptionalQuestId = (typeof optionalQuestIds)[number];
 export type OptionalActionId = keyof typeof optionalCopy.actions;
 

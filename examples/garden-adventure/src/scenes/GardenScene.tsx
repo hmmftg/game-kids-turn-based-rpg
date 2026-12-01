@@ -285,7 +285,8 @@ function SceneProbe({
         ...(springRestored && scene.getObjectByName(GARDEN_SCENE_OBJECT_IDS.restoredSpring)?.visible
           ? ['restored-spring' as const]
           : []),
-        ...(secondaryRestored && scene.getObjectByName(GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation)?.visible
+        ...(secondaryRestored &&
+        scene.getObjectByName(GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation)?.visible
           ? ['secondary-irrigation' as const]
           : []),
       ],
@@ -826,7 +827,13 @@ function TargetModel({
   if (kind === 'inscription') return <InscriptionModel targetId={targetId} />;
   if (kind === 'mechanism') return <SpringMechanismModel restored={springRestored} />;
   if (kind === 'optional-landmark')
-    return <OptionalLandmark targetId={targetId} springRestored={springRestored} restored={optionalRestored} />;
+    return (
+      <OptionalLandmark
+        targetId={targetId}
+        springRestored={springRestored}
+        restored={optionalRestored}
+      />
+    );
   return <BenchModel />;
 }
 
@@ -841,7 +848,11 @@ function OptionalLandmark({
 }) {
   if (targetId === 'garden-water-channel') {
     return (
-      <group name={restored ? GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation : "garden-secondary-irrigation-closed"}>
+      <group
+        name={
+          restored ? GARDEN_SCENE_OBJECT_IDS.secondaryIrrigation : 'garden-secondary-irrigation-closed'
+        }
+      >
         <mesh position={[0, 0.1, 0]}>
           <boxGeometry args={[0.8, 0.2, 1.65]} />
           <meshStandardMaterial color="#b5a080" />

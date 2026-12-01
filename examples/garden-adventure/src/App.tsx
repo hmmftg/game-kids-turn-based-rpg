@@ -99,9 +99,10 @@ export function App() {
   const endingId = shrineChapter
     ? state.shrineNarrative?.endingId ?? null
     : resolveChapterOneOutcome(state.narrative, state.gameplay);
-  const dialogue = activeNarrative && !endingId
-    ? getDialogueView(activeCompiledNarrative, activeNarrative, 'fa')
-    : null;
+  const dialogue =
+    activeNarrative && !endingId
+      ? getDialogueView(activeCompiledNarrative, activeNarrative, 'fa')
+      : null;
   const optionalInteraction = state.optionalInteraction;
   const optionalConversation = optionalInteraction
     ? getOptionalConversation(state, optionalInteraction.targetId)
@@ -138,16 +139,16 @@ export function App() {
             ? faUi.shrinePuzzleObjective
             : faUi.shrineClueObjective
         : chapterProgress.unlockedChapterIds.includes('chapter-forgotten-shrine')
-      ? state.mapId === 'garden'
-        ? faUi.shrineGateObjective
-        : faUi.returnToGardenObjective
-      : storyPath === 'gardener'
-        ? seedFound
-          ? faUi.gardenerPlantObjective
-          : faUi.gardenerSeedObjective
-        : storyPath === 'lantern'
-          ? faUi.guardianQuestObjective
-          : faUi.talkToChoosePath;
+          ? state.mapId === 'garden'
+            ? faUi.shrineGateObjective
+            : faUi.returnToGardenObjective
+          : storyPath === 'gardener'
+            ? seedFound
+              ? faUi.gardenerPlantObjective
+              : faUi.gardenerSeedObjective
+            : storyPath === 'lantern'
+              ? faUi.guardianQuestObjective
+              : faUi.talkToChoosePath;
   const progress = getGardenProgress(runtime, state);
   const inventorySlots = getInventorySlotCount(runtime.compiledGameplay, state.gameplay);
   const activeEncounter =
@@ -442,7 +443,10 @@ export function App() {
       const target = getGardenTarget(targetId);
       if (!target || target.mapId !== current.mapId) return;
       if (target.anchorId === current.anchorId && !current.walk) {
-        if (targetId === 'recap-bench' && resolveChapterOneOutcome(current.narrative, current.gameplay)) {
+        if (
+          targetId === 'recap-bench' &&
+          resolveChapterOneOutcome(current.narrative, current.gameplay)
+        ) {
           setManualRecapOpen(true);
           return;
         }
