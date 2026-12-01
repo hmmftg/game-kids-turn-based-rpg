@@ -138,6 +138,7 @@ export function GardenScene({
           onPress={onTargetPress}
           lanternLit={lanternLit}
           springRestored={springRestored}
+          optionalRestored={getFact(state.optionalNarrative, 'secondary-channel-restored') === true}
           guardianAction={guardianAction}
         />
       ))}
@@ -718,12 +719,14 @@ function WorldTarget({
   onPress,
   lanternLit,
   springRestored,
+  optionalRestored,
   guardianAction,
 }: {
   readonly target: GardenTarget;
   readonly onPress: GardenSceneProps['onTargetPress'];
   readonly lanternLit: boolean;
   readonly springRestored: boolean;
+  readonly optionalRestored: boolean;
   readonly guardianAction: SemanticAction;
 }) {
   const click = (event: { stopPropagation: () => void }) => {
@@ -739,6 +742,7 @@ function WorldTarget({
         mapId={target.mapId}
         lanternLit={lanternLit}
         springRestored={springRestored}
+        optionalRestored={optionalRestored}
         guardianAction={guardianAction}
       />
       <mesh position={[0, 0.9, 0]} onClick={click}>
@@ -755,6 +759,7 @@ function TargetModel({
   mapId,
   lanternLit,
   springRestored,
+  optionalRestored,
   guardianAction,
 }: {
   readonly kind: GardenTarget['kind'];
@@ -762,6 +767,7 @@ function TargetModel({
   readonly mapId: GardenMapId;
   readonly lanternLit: boolean;
   readonly springRestored: boolean;
+  readonly optionalRestored: boolean;
   readonly guardianAction: SemanticAction;
 }) {
   if (kind === 'fountain')
@@ -805,7 +811,81 @@ function TargetModel({
   if (kind === 'shrine-keeper') return <NpcModel traveler />;
   if (kind === 'inscription') return <InscriptionModel targetId={targetId} />;
   if (kind === 'mechanism') return <SpringMechanismModel restored={springRestored} />;
+  if (kind === 'optional-landmark')
+    return <OptionalLandmark targetId={targetId} springRestored={springRestored} restored={optionalRestored} />;
   return <BenchModel />;
+}
+
+function OptionalLandmark({
+  targetId,
+  springRestored,
+  restored,
+}: {
+  readonly targetId: GardenTarget['id'];
+  readonly springRestored: boolean;
+  readonly restored: boolean;
+}) {
+  if (targetId === 'garden-water-channel') {
+    return (
+      <group name="garden-secondary-irrigation">
+        <mesh position={[0, 0.1, 0]}>
+          <boxGeometry args={[0.8, 0.2, 1.65]} />
+          <meshStandardMaterial color="#b5a080" />
+        </mesh>
+        <mesh position={[0, 0.22, 0]}>
+          <boxGeometry args={[0.48, 0.04, 1.5]} />
+          <meshStandardMaterial color={restored ? '#55bcc0' : '#887960'} />
+        </mesh>
+        {!restored ? (
+          <mesh position={[0, 0.36, 0.05]}>
+            <boxGeometry args={[0.6, 0.3, 0.28]} />
+            <meshStandardMaterial color="#806443" />
+          </mesh>
+        ) : null}
+        {[-0.66, 0.66].map((x) => (
+          <mesh key={x} position={[x, 0.32, 0.3]}>
+            <coneGeometry args={[0.22, restored ? 0.7 : 0.28, 6]} />
+            <meshStandardMaterial color={restored ? '#69a95b' : '#b2a57a'} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  if (targetId === 'shrine-water-outlet' || targetId === 'shrine-carved-bowl') {
+    return (
+      <group>
+        <mesh position={[0, 0.24, 0]}>
+          <cylinderGeometry args={[0.58, 0.66, 0.48, 12]} />
+          <meshStandardMaterial color="#c4a477" />
+        </mesh>
+        <mesh position={[0, 0.5, 0]}>
+          <cylinderGeometry args={[0.43, 0.43, 0.08, 12]} />
+          <meshStandardMaterial
+            color={targetId === 'shrine-water-outlet' && springRestored ? '#55bcc0' : '#7b6952'}
+          />
+        </mesh>
+      </group>
+    );
+  }
+  return (
+    <group>
+      <mesh position={[0, 0.53, 0]}>
+        <boxGeometry args={[0.86, 1.06, 0.4]} />
+        <meshStandardMaterial color="#c5a578" />
+      </mesh>
+      {targetId === 'shrine-carved-gate' ? (
+        <mesh position={[0, 0.66, 0.23]}>
+          <boxGeometry args={[0.48, 0.7, 0.06]} />
+          <meshStandardMaterial color="#7f634d" />
+        </mesh>
+      ) : (
+        <mesh position={[0, 0.72, 0.24]} rotation={[0, 0, Math.PI / 4]}>
+          <boxGeometry args={[0.42, 0.42, 0.06]} />
+          <meshStandardMaterial color={targetId === 'keepsake-marker' ? '#628b4b' : '#49aaa5'} />
+        </mesh>
+      )}
+    </group>
+  );
 }
 
 function GuardianModel() {

@@ -162,6 +162,18 @@ export const gardenNarrativeDefinition: NarrativeDefinition = {
     },
   ],
   triggers: [
+    // Historical v1 saves retain this marker. It is never dispatched by Garden.
+    {
+      id: 'light-ancient-lantern',
+      when: {
+        op: 'all',
+        conditions: [
+          { op: 'flag', key: 'lantern-lit', equals: true },
+          { op: 'flag', key: 'lantern-lit', equals: false },
+        ],
+      },
+      effects: [{ op: 'set-flag', key: 'lantern-lit', value: true }],
+    },
     {
       id: 'find-garden-seed',
       when: {

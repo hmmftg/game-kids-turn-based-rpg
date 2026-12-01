@@ -145,5 +145,11 @@ export const faUi = {
     'light-inscription': 'سنگ‌نوشته نور',
     'growth-inscription': 'سنگ‌نوشته رویش',
     'spring-mechanism': 'سازوکار چشمه',
+    'keepsake-marker': 'سنگ یادگار برگ',
+    'garden-water-channel': 'جوی فرعی باغ',
+    'shrine-water-outlet': 'خروجی چشمه',
+    'shrine-history-inscription': 'سنگ‌نوشته تاریخ',
+    'shrine-carved-gate': 'نقش دروازه',
+    'shrine-carved-bowl': 'نقش کاسه',
   },
 };

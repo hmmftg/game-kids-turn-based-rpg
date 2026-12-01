@@ -1,4 +1,4 @@
-const CACHE_NAME = 'garden-adventure-v1';
+const CACHE_NAME = 'garden-adventure-v2';
 const CACHE_PREFIX = 'garden-adventure-';
 
 self.addEventListener('install', (event) => {
