@@ -179,13 +179,15 @@ ending text; defeat is not punitive.
 ## Save architecture
 
 `src/persistence/garden-save.ts` owns the isolated
-`waypoint-rpg:garden-adventure:save` key and a strict version-3 envelope with
+`waypoint-rpg:garden-adventure:save` key and a strict version-4 envelope with
 the current map/anchor, shared playthrough identity, an independent narrative
-snapshot per chapter, and the gameplay package's encoded snapshot. Version-1
-and version-2 Garden saves migrate deterministically without changing the
-namespace. Both package decoders run before restore, and the adapter rejects
-inconsistent chapter unlocks, story facts, rewards, encounter markers, or
-map/anchor pairs. Version-1 narrative-only saves receive bounded, idempotent
+snapshot per chapter, the optional quest narrative, and the gameplay package's
+encoded snapshot. Version-1, version-2, and version-3 Garden saves migrate
+deterministically without changing the namespace, initializing optional quest
+history for the existing playthrough. Both package decoders and the optional
+quest replay validator run before restore, and the adapter rejects inconsistent
+chapter unlocks, story facts, rewards, encounter markers, optional quest history,
+or map/anchor pairs. Version-1 narrative-only saves receive bounded, idempotent
 legacy reward grants.
 
 New game, save, continue, active-combat reload, completed-story reload, reset,

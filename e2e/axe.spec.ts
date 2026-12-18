@@ -52,7 +52,10 @@ test.describe('axe — DOM surfaces', () => {
     await page.getByTestId('nearby-button').click();
     await expect(page.getByTestId('nearby-sheet')).toBeVisible();
     await expectNoViolations(page, 'nearby sheet');
-    await page.mouse.click(10, 10);
+    const gameUrl = page.url();
+    await page.getByTestId('nearby-backdrop').click({ position: { x: 8, y: 8 } });
+    await expect(page.getByTestId('nearby-sheet')).toBeHidden();
+    await expect(page).toHaveURL(gameUrl);
 
     // A figure-route dialogue: the Nearby sheet dispatches the same command.
     await page.getByTestId('pause-button').click();

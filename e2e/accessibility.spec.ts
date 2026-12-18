@@ -23,9 +23,11 @@ test.describe('nearby sheet — DOM route for figure taps', () => {
     await expect(page.getByTestId('nearby-sheet')).toBeVisible();
     await expect(page.getByTestId('nearby-npc-elder')).toBeVisible();
 
-    // The universal leave rule: a tap outside the sheet closes it.
-    await page.mouse.click(10, 10);
+    // The universal leave rule: tap the game backdrop, not the fixed game navigation.
+    const gameUrl = page.url();
+    await page.getByTestId('nearby-backdrop').click({ position: { x: 8, y: 8 } });
     await expect(page.getByTestId('nearby-sheet')).toBeHidden();
+    await expect(page).toHaveURL(gameUrl);
 
     await page.getByTestId('pause-button').click();
     await page.getByTestId('nearby-button').click();
