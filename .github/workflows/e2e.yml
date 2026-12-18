@@ -179,6 +179,22 @@ jobs:
         run: npx playwright test e2e/release-rollback.spec.ts --project=landscape-mobile
         env:
           RUN_RELEASE_ROLLBACK: '1'
+      - name: Verify genuine historical worker update when event baseline is identical
+        if: matrix.shard == 1 && github.event_name != 'workflow_dispatch'
+        shell: bash
+        env:
+          RUN_RELEASE_ROLLBACK: '1'
+        run: |
+          if cmp -s .release-compat/old-source/dist/sw.js .release-compat/candidate-dist/sw.js; then
+            BASELINE=23c86340ff41121eb6c737ba3c63f917bef4b63d
+            git fetch --no-tags --depth=1 origin "$BASELINE"
+            npm run release:rollback:prepare -- "$BASELINE"
+            if cmp -s .release-compat/old-source/dist/sw.js .release-compat/candidate-dist/sw.js; then
+              echo "Historical rollback fixture must have a different worker"
+              exit 1
+            fi
+            npx playwright test e2e/release-rollback.spec.ts --project=landscape-mobile
+          fi
       - name: Playwright shard ${{ matrix.shard }}/4
         run: npx playwright test --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4

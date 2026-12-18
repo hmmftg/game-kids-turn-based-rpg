@@ -1,4 +1,4 @@
-import { cpSync, existsSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { playQuest, resumeFromPicker, startGame, expandTrail } from './harness.ts';
@@ -112,8 +112,24 @@ test('same-origin upgrade and rollback retain the newest save @release-rollback'
     // Install and explicitly apply the candidate worker through the same
     // parent-area control a family sees in production.
     replaceServedBuild(candidateDist);
-    await waitForWaitingWorker(page);
-    await applyWaitingWorker(page, 'keyboard');
+    const identicalWorker = readFileSync(join(oldDist, 'sw.js')).equals(
+      readFileSync(join(candidateDist, 'sw.js')),
+    );
+    if (identicalWorker) {
+      await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        await registration.update();
+      });
+      const state = await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        return { waiting: !!registration.waiting, installing: !!registration.installing };
+      });
+      expect(state).toEqual({ waiting: false, installing: false });
+      await page.reload();
+    } else {
+      await waitForWaitingWorker(page);
+      await applyWaitingWorker(page, 'keyboard');
+    }
     await resumeFromPicker(page);
     await expandTrail(page);
     await expect(page.getByTestId('trail-quest-greeting')).toContainText('انجام شد');
@@ -149,8 +165,12 @@ test('same-origin upgrade and rollback retain the newest save @release-rollback'
     // Serve the old app again on the same origin. Its worker update can only
     // replace cached code; it must not roll back or clear IndexedDB progress.
     replaceServedBuild(oldDist);
-    await waitForWaitingWorker(page);
-    await applyWaitingWorker(page, 'pointer');
+    if (identicalWorker) {
+      await page.reload();
+    } else {
+      await waitForWaitingWorker(page);
+      await applyWaitingWorker(page, 'pointer');
+    }
     await resumeFromPicker(page);
     await expandTrail(page);
     await expect(page.getByTestId('trail-quest-greeting')).toContainText('انجام شد');

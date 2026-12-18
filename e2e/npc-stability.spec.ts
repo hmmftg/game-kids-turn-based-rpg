@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
+import { getAnchor } from '../src/world/navigation/graph.ts';
+import { STATIC_WORLD_SOURCE } from '../src/world/worldSource.ts';
 import { startGame } from './harness.ts';
-import { dialogueNpc, npcProbe, tapNpcFigure, tapWorldAnchor, waitForProbe } from './npcTap.ts';
+import {
+  dialogueNpc,
+  npcProbe,
+  playerAt,
+  tapNpcFigure,
+  tapWorldAnchor,
+  waitForProbe,
+  waitForWalkerIdle,
+  worldTime,
+} from './npcTap.ts';
 
 /**
  * The child-facing invariant behind the proximity hold (PR #61): the person
@@ -20,20 +31,23 @@ function dist(a: { x: number; z: number }, b: { x: number; z: number }) {
 
 const RIVER_ANCHORS = ['anchor-river', 'anchor-river-bank'] as const;
 
-/** Hops until the fisher stands at river or bank — inside hold range. */
+/** Only capture a hold after a committed arrival beside the fisher. */
 async function alignFisher(page: Parameters<typeof tapWorldAnchor>[0]) {
   for (let i = 0; i < 8; i += 1) {
+    const target = RIVER_ANCHORS[i % RIVER_ANCHORS.length]!;
+    await tapWorldAnchor(page, target);
+    await waitForWalkerIdle(page);
+    await expect.poll(() => playerAt(page)).toBe(target);
     const npc = await npcProbe(page, 'npc-fisher');
-    if (npc !== null && (npc.anchorId === 'anchor-river' || npc.anchorId === 'anchor-river-bank')) {
+    if (
+      npc !== null &&
+      (npc.anchorId === 'anchor-river' || npc.anchorId === 'anchor-river-bank') &&
+      dist(getAnchor(STATIC_WORLD_SOURCE, target), npc) < 3
+    ) {
       return npc;
     }
-    await tapWorldAnchor(page, RIVER_ANCHORS[i % RIVER_ANCHORS.length]!);
   }
-  const npc = await npcProbe(page, 'npc-fisher');
-  if (npc !== null && (npc.anchorId === 'anchor-river' || npc.anchorId === 'anchor-river-bank')) {
-    return npc;
-  }
-  throw new Error('fisher never reached a river stand');
+  throw new Error('fisher never reached a river stand within committed arrival range');
 }
 
 test.describe('NPC stability — the person you approach stays that person', () => {
@@ -94,10 +108,13 @@ test.describe('NPC stability — the person you approach stays that person', () 
     // her hold her again — the world keeps ticking, she just doesn't walk
     // away from a visitor.
     const reheld = await alignFisher(page);
+    const clockBefore = await worldTime(page);
     for (let i = 0; i < 2; i += 1) {
       await tapWorldAnchor(page, RIVER_ANCHORS[i % RIVER_ANCHORS.length]!);
       const now = await npcProbe(page, 'npc-fisher');
       expect(now!.anchorId).toBe(reheld.anchorId);
+      expect(dist(now!, reheld)).toBeLessThan(0.35);
     }
+    expect(await worldTime(page)).toBeGreaterThan(clockBefore);
   });
 });
