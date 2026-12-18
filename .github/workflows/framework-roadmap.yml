@@ -9,6 +9,11 @@ on:
       - .github/workflows/framework-roadmap.yml
   push:
     branches: [main]
+    paths:
+      - README.md
+      - docs/FRAMEWORK-ROADMAP.md
+      - scripts/sync-framework-roadmap.mjs
+      - .github/workflows/framework-roadmap.yml
   workflow_dispatch:
 
 permissions:
