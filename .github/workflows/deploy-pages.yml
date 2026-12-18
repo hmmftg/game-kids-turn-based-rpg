@@ -27,7 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test
-      - run: npm run build
+      - run: npm --ignore-scripts run build
         env:
           # Research Session Mode (PR R+): the PocketBase base URL. Public by
           # nature (it ships in the bundle) — keep it in Actions *Variables*
@@ -35,11 +35,11 @@ jobs:
           # button simply stays hidden and no CSP exception is emitted.
           VITE_RESEARCH_API_URL: ${{ vars.VITE_RESEARCH_API_URL }}
       - name: Build Garden of Stories
-        run: npm run sample:garden:build
+        run: npm run sample:garden:asset-check:prepared && npm run sample:garden:build:prepared
       - name: Build Hello World consumer
-        run: npm run example:build
+        run: npm --ignore-scripts run example:build
       - name: Build Blood Leaf scene consumer
-        run: npm run example:scene-build
+        run: npm --ignore-scripts run example:scene-build
       - name: Assemble games under their Pages routes
         run: npm run pages:assemble
       - name: Keep diagnostic source maps out of the public Pages artifact

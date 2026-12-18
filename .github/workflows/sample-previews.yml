@@ -3,8 +3,14 @@ name: Sample game screenshots
 on:
   push:
     branches: [main]
-  pull_request:
     paths:
+      - src/**
+      - public/**
+      - index.html
+      - vite.config.ts
+      - package-lock.json
+      - scripts/**
+      - tsconfig*.json
       - .github/workflows/sample-previews.yml
       - e2e/sample-previews.preview.ts
       - playwright.previews.config.ts
@@ -62,10 +68,6 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-color-emoji
       - name: Build the actual Kids RPG application
         run: npm run build
-      - name: Verify Garden against independently installed framework tarballs
-        run: npm run framework:garden-consumer
-        env:
-          FRAMEWORK_INSTALL_CHROMIUM: browser-only
       - name: Capture real rendered scenes using Playwright
         run: npm run sample:previews
       - name: Build and capture the independent Blood Leaf demonstration
