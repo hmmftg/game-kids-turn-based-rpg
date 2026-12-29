@@ -35,12 +35,14 @@ Use the existing generator and review format, not a parallel content database. N
 ## Implementation milestones
 
 ### N1 — Local adapter
+
 - [ ] Add vajin to existing --engine choices; preserve none/espeak/piper.
 - [ ] Add local URL, timeout and explicit model/voice configuration; document Windows setup and sample command.
 - [ ] Mock HTTP tests for token, readiness, busy state, job identity, polling, timeout, malformed responses, download validation and failures. No live model required in normal CI.
 - [ ] Preserve existing draft manifest and output semantics.
 
 Proposed CLI (not implemented):
+
 ```powershell
 python examples/garden-adventure/scripts/generate-voices.py `
   --engine vajin `
@@ -49,23 +51,27 @@ python examples/garden-adventure/scripts/generate-voices.py `
 ```
 
 ### N2 — Speaker profiles and reproducibility
+
 - [ ] Map narrator and simurgh to explicit voice profiles, using consented references only; allow model defaults for scratch evaluation.
 - [ ] Configure model-specific seed, speed, guidance and expressive settings; record actual values, Vajin version, model ID/version, reference identity/hash where permitted, text and audio hashes.
 - [ ] Compare Chatterbox and OmniVoice on actual hardware; do not assume seed guarantees byte-identical audio across devices.
 - [ ] Keep reference recordings and private review output outside public assets and Git.
 
 ### N3 — Eight-line pilot
+
 - [ ] Generate all eight existing draft lines; verify exact ID coverage, duration, valid audio, hashes and source manifest.
 - [ ] Benchmark cold start, elapsed time, memory and storage. Vajin documents OmniVoice ONNX INT4 at 0.84 GB download / estimated 6 GiB runtime memory; Chatterbox model files approximately 3.21 GB. These are upstream estimates, not measured game-project results.
 - [ ] Produce the existing self-contained review artifact and compare pronunciation, pacing, speaker consistency and age-appropriate delivery. No claim of listening quality until human review.
 
 ### N4 — Approval and review
+
 - [ ] Extend review to compare candidate recordings and record text, pronunciation, delivery and recording approval separately.
 - [ ] Bind approvals to revision, text hash and audio hash; stale approvals must fail.
 - [ ] Verify model/output redistribution terms, source text rights and reference voice consent. Vajin MIT code license alone does not establish these rights.
 - [ ] Require explicit human approval before asset promotion; no automatic publishing.
 
 ### N5 — Offline playback
+
 - [ ] Promote only approved clips to Garden-owned local assets, preferably compact mono MP3 after quality review; preserve master WAV privately.
 - [ ] Add narration ID mapping and provenance, validate assets, precache/offline behavior and measured transfer budgets. Do not silently relax existing budgets.
 - [ ] Add independent narration volume/mute, replay/skip, interruption on scene change, no overlapping narration, music ducking/restoration and graceful silent fallback. Assess Garden-specific audio ownership first; do not couple the framework to application services.
@@ -73,11 +79,13 @@ python examples/garden-adventure/scripts/generate-voices.py `
 - [ ] Test mobile/desktop, offline reload, mute, missing/corrupt audio, rapid transitions and unchanged gameplay/save semantics.
 
 ### N6 — Content expansion
+
 - [ ] Inventory NPC dialogue, quest guidance, cinematic narration and accessible prompts; assign stable IDs and speaker profiles.
 - [ ] Generate incrementally based on content/settings hashes; review changed clips only, with full release validation.
 - [ ] Keep the pilot separate from production until approved; expand Mahalle only through a separately scoped decision.
 
 ### N7 — Optional dedicated generation CI
+
 - [ ] Consider manual workflow on a dedicated, pre-provisioned self-hosted runner after local pilot succeeds.
 - [ ] Keep ordinary PR checks lightweight and existing espeak/text validation intact. No multi-GB model downloads on standard CI, no public exposure of Vajin, no unapproved asset commits.
 - [ ] Use restricted artifacts and explicit retention/approval policies for voice data.
